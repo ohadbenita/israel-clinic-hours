@@ -55,7 +55,9 @@ Each entity’s `source_url` identifies its branch or service. “Open” follow
 
 Clalit packs its JSON as column names (`m`) and rows (`u`). Each `time` row starts with a weekday (Sunday = 0), followed by one or more opening/closing pairs in minutes after midnight. Pharmacy records have category `401`. The `services` field describes services available at the facility and supplies no service-specific timetable. A nonzero status, missing hours or an ambiguous interval prevents use of that record’s hours.
 
-Maccabi’s service guide uses a distinct `ItemKeyIndex` for each listing. The component selects in-person schedules by label and validates their weekly frequency. Neither fund supplies a published compatibility guarantee for these formats. Meuhedet’s JavaScript search remains unverified as a source of weekly shifts. Leumit publishes linked branch and pharmacy HTML pages, which were used to check the third-party listings. [Maccabi office][maccabi-office] · [Meuhedet directory][meuhedet-directory] · [Leumit reception][fund-leumit] · [Leumit pharmacy][fund-pharmacy]
+Maccabi’s service guide uses a distinct `ItemKeyIndex` for each listing. The component selects in-person schedules by label and validates their weekly frequency. Neither fund supplies a published compatibility guarantee for these formats. Leumit publishes linked branch and pharmacy HTML pages, which were used to check the third-party listings. [Maccabi office][maccabi-office] · [Meuhedet directory][meuhedet-directory] · [Leumit reception][fund-leumit] · [Leumit pharmacy][fund-pharmacy]
+
+**Meuhedet.** A public client for the online portal retrieves the website’s search configuration from `/umbraco/api/configurationapi/Vars`, then queries its Algolia points-of-interest index with `POST /1/indexes/*/queries`. That client supports anonymous doctor and laboratory searches. The website code also references `IndexSearchApi/RecordIndexSearch` for individual providers. We have yet to verify a signed-out clinic or pharmacy response containing its weekly shifts. The integration therefore continues to use the selected third-party listing for Meuhedet. [Public directory client][meuhedet-search-client] · [Provider record reference][meuhedet-record] · [Official clinic and pharmacy search][meuhedet-directory]
 
 To export the live Clalit codes as CSV, run `python3 tests/check_clalit_feed.py --ids`. To inspect a single record, run `python3 tests/check_clalit_feed.py 94510`. Both commands accept `--file c.json` for a local copy. [Lookup and export script](tests/check_clalit_feed.py)
 
@@ -70,6 +72,8 @@ To export the live Clalit codes as CSV, run `python3 tests/check_clalit_feed.py 
 [maccabi-office]: https://serguide.maccabi4u.co.il/heb/officeservices/officeservicessearchresults/officeservicesinfopage/?HideHeader=1&ItemKeyIndex=C0DB745479D319331452FA81A38DD871&RequestId=00000000-0004-0000-0000-000000002050&Source=undefinedResults&ismobileapplication=1&os=4
 [maccabi-pharmacy]: https://serguide.maccabi4u.co.il/heb/pharmacy/pharmacysearchresults/pharmacyinfopage/?ItemKeyIndex=910301EA561695C9FC1DE319F46607F6&RequestId=00000000-0000-0000-0006-000000000176
 [meuhedet-directory]: https://www.meuhedet.co.il/מידע-ללקוח/הסדרי-הבחירה-ושירותים-במאוחדת/
+[meuhedet-search-client]: https://github.com/pavelaizen/meuhedet-health-public/blob/bf983230e62c9fbee3fc1e4cf7caf0af0c587c17/packages/core/src/directory.ts
+[meuhedet-record]: https://github.com/orgoldfus/meuhedet-health/blob/6c23318fdd449c7b2fcc01c2006019823b41c587/docs/research/MEUHEDET_APPOINTMENTS.md
 [meuhedet-robots]: https://www.meuhedet.co.il/robots.txt
 [baseek-maccabi]: https://baseek.me/service/maccabi-merkaz-refui-lehavim/
 [baseek-leumit]: https://baseek.me/service/leumit-snif-majar/
