@@ -53,6 +53,32 @@ Home Assistant makes anonymous HTTP GET requests to public HTML pages on Baseek 
 
 The cause of the HTTP 403 responses is unconfirmed. To test your own connection, run the five live checks from the host or container that runs Home Assistant. They verify that the branch pages contain readable schedules and that the city search returns matches. [Live-check command](#development) · [GitHub-hosted test run](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48594175381)
 
+<details>
+<summary>Check the five HTTP responses on macOS or Linux</summary>
+
+Run this in Terminal on the computer whose network you want to test. It requires Python 3 and curl. It sends GET requests using the integration’s user agent and 20-second timeout, with redirects disabled. It prints a status for each request and discards the response body. HTTP 200 confirms delivery of a page. Use the live checks above to verify the timetable inside it. A status of 000 means curl received no HTTP response. Its error message gives the transport failure.
+
+```sh
+python3 - <<'PY'
+import subprocess
+from urllib.parse import quote
+
+agent = "IsraelClinicHours/0.1 (+https://github.com/ohadbenita/israel-clinic-hours)"
+cases = [
+    ("Clalit", "https://baseek.me/service/clalit-marafat-sharonit-lehavim/"),
+    ("Maccabi", "https://baseek.me/service/maccabi-merkaz-refui-lehavim/"),
+    ("Leumit", "https://baseek.me/service/leumit-snif-majar/"),
+    ("Meuhedet", "https://openinghours.co.il/" + quote("מאוחדת-עמוס-ירקוני-8-באר-שבע")),
+    ("Clalit city search", "https://openinghours.co.il/category/" + quote("מרפאות/באר-שבע")),
+]
+for label, url in cases:
+    subprocess.run(["curl", "-q", "-sS", "--max-time", "20", "-A", agent,
+                    "-o", "/dev/null", "-w", label + " HTTP %{http_code}\n", url])
+PY
+```
+
+</details>
+
 **During setup**, if city search fails, try a direct Baseek listing for your branch. If the branch request also fails, open the public branch listing in a browser, copy its URL and save the page as HTML. Choose **Set up from saved HTML pages** and supply the URL and file. A separately listed pharmacy can use a second URL and file.
 
 **After setup**, a failed refresh leaves the last readable weekly timetable in use, including after a restart. Each entity shows the timetable’s origin (`source_status`: `live`, `cached`, or `saved_page`) and when Home Assistant read it (`schedule_read_at`). Home Assistant retries daily. Reload the entry to retry immediately. **Reconfigure** lets you import a newer copy and keep your entity IDs.
