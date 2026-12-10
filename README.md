@@ -66,6 +66,8 @@ We checked the funds’ public directories on 10 December 2026. We could verify 
 
 To inspect a NearMe listing from the same network as Home Assistant, run `python3 tests/check_clalit_feed.py 94510` from this repository. Replace `94510` with the clinic code from another NearMe link. The script makes one public GET and prints the matching record. [Standalone lookup](tests/check_clalit_feed.py)
 
+On 10 December 2026, the GitHub-hosted lookup could not read a record for clinic `94510`. The macOS HTTP checks below cover Baseek and OpeningHours only. The component currently uses the OpeningHours timetable for this clinic. [NearMe check on GitHub Actions](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48639499995)
+
 [baseek-clalit]: https://baseek.me/service/clalit-marafat-sharonit-lehavim/
 [oh-independent]: https://openinghours.co.il/כללית-להבים-מרכז
 [easy-independent]: https://easy.co.il/page/26869634
