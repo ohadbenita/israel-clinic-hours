@@ -21,6 +21,8 @@ For manual installation, copy `custom_components/israel_clinic_hours` into your 
 
 **הגדרה בעברית** — בחרו קופה והזינו שם יישוב בעברית, או הדביקו קישור ישיר לעמוד הסניף בבייסיק או ב־OpeningHours. אם לבית המרקחת יש עמוד נפרד, אפשר לצרף גם אותו. ניתן להוסיף כמה סניפים, גם מקופות שונות.
 
+בבחירת **כללית ← להבים** מופיעות **כללית - רופאים עצמאיים להבים** (מרכז להבים, 08-668-1222) ו**כללית - מרפאת שרונית להבים** (שדרות רימון 35). במדריך OpeningHours המרפאה העצמאית מופיעה בשם הכללי ״כללית להבים, מרכז להבים״. [מרפאת הרופאים העצמאיים][oh-independent] · [מרפאת שרונית][baseek-clalit]
+
 ## Which hours will I see?
 
 | Schedule on the listing | Home Assistant entities |
@@ -47,10 +49,29 @@ The integration reads public HTML from two independent directories. Choosing a h
 
 - Baseek’s weekly branch hours for **Maccabi Lehavim** matched Maccabi’s published timetable, including its split shifts. At **Leumit Maghar**, both Baseek’s reception timetable and its pharmacy timetable matched Leumit’s corresponding pages. These spot checks provide no accuracy rate for other branches. [Baseek Lehavim][baseek-maccabi] · [Maccabi][fund-maccabi] · [Baseek Maghar][baseek-leumit] · [Leumit reception][fund-leumit] · [Leumit pharmacy][fund-pharmacy]
 - One OpeningHours listing for **Maccabi Beer Sheva Tet**, at 31 Beit El Street, showed no hours, while Maccabi’s own directory published a weekly schedule. A matching address alone is insufficient to create an hours sensor. [OpeningHours listing][oh-tet] · [Maccabi timetable][fund-tet]
+- For **Clalit Lehavim independent doctors**, the OpeningHours listing and the named clinic listing share the phone number **08-668-1222**. Their evening hours disagree. OpeningHours lists **17:00–20:00** Sunday through Thursday. Easy lists **16:00–19:00** and flags its record as old. The integration displays the OpeningHours branch timetable. Call the clinic to confirm an evening visit. This listing supplies only general branch hours. [OpeningHours timetable][oh-independent] · [Easy clinic listing][easy-independent]
 
 **What “open” means.** The sensor follows the published **regular weekly schedule** in Israel time. Holidays, emergency changes and one-off closures can override it. For a visit on an exceptional date, confirm the specific service with the health fund or branch. The daily refresh checks the directory page. A recent `schedule_read_at` can therefore belong to an old timetable. If the directory becomes unreachable, `source_status` identifies hours retained from a previous fetch or a saved page.
 
+### What the health funds publish
+
+We checked the funds’ public directories on 10 December 2026. We could verify the following first-party sources. A documented, anonymous API for weekly branch and service hours is still unconfirmed for all four funds.
+
+| Fund | What we could verify |
+| --- | --- |
+| כללית · Clalit | The Sharonit directory link identifies the clinic with `ddeptcode=94780`. Our hosted request received an access challenge. We could verify the link but could not retrieve timetable data from it. [Clalit Sharonit][fund-sharonit] |
+| מכבי · Maccabi | The public service guide exposes separate HTML timetables for the Lehavim medical center, its reception desk (שירותי משרד), and the Beer Sheva railway station pharmacy. These pages are candidates for a first-party integration. [Clinic][fund-maccabi] · [Reception][maccabi-office] · [Pharmacy][maccabi-pharmacy] |
+| מאוחדת · Meuhedet | The fund links to separate clinic and pharmacy searches. The pharmacy search needs JavaScript, and the site asks crawlers to skip its search URLs. We could not verify a public timetable response. [Service directory][meuhedet-directory] · [Crawler instructions][meuhedet-robots] |
+| לאומית · Leumit | The public Maghar branch page lists reception shifts and links directly to a separate pharmacy timetable. Both are readable HTML. [Reception][fund-leumit] · [Pharmacy][fund-pharmacy] |
+
 [baseek-clalit]: https://baseek.me/service/clalit-marafat-sharonit-lehavim/
+[oh-independent]: https://openinghours.co.il/כללית-להבים-מרכז
+[easy-independent]: https://easy.co.il/page/26869634
+[fund-sharonit]: https://www.clalit.co.il/he/sefersherut/pages/clinicdetails.aspx?ddeptcode=94780
+[maccabi-office]: https://serguide.maccabi4u.co.il/heb/officeservices/officeservicessearchresults/officeservicesinfopage/?HideHeader=1&ItemKeyIndex=C0DB745479D319331452FA81A38DD871&RequestId=00000000-0004-0000-0000-000000002050&Source=undefinedResults&ismobileapplication=1&os=4
+[maccabi-pharmacy]: https://serguide.maccabi4u.co.il/heb/pharmacy/pharmacysearchresults/pharmacyinfopage/?ItemKeyIndex=910301EA561695C9FC1DE319F46607F6&RequestId=00000000-0000-0000-0006-000000000176
+[meuhedet-directory]: https://www.meuhedet.co.il/מידע-ללקוח/הסדרי-הבחירה-ושירותים-במאוחדת/
+[meuhedet-robots]: https://www.meuhedet.co.il/robots.txt
 [baseek-maccabi]: https://baseek.me/service/maccabi-merkaz-refui-lehavim/
 [baseek-leumit]: https://baseek.me/service/leumit-snif-majar/
 [fund-maccabi]: https://serguide.maccabi4u.co.il/heb/medicalcentres/medicalcentressearchresults/medicalcentresinfopage/?ItemKeyIndex=2430F701897056C9DD6AEE2E04F41276&RequestId=00000000-0000-0000-0005-000000000040

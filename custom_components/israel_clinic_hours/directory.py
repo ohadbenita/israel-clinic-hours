@@ -40,6 +40,20 @@ class Listing:
     schedules: dict[str, Week]
 
 
+@dataclass(frozen=True)
+class BranchLink:
+    fund: str
+    city: str
+    name: str
+
+
+# Fill gaps in city indexes with named links. The detail page still supplies every shift.
+BRANCH_LINKS = {
+    OPENING + "/" + quote("כללית-להבים-מרכז"): BranchLink("clalit", "להבים", "כללית - רופאים עצמאיים להבים"),
+    BASEEK + "/service/clalit-marafat-sharonit-lehavim/": BranchLink("clalit", "להבים", "כללית - מרפאת שרונית להבים"),
+}
+
+
 def listing_url(value: str) -> str:
     """Rebuild only supported public detail URLs, dropping tracking parameters."""
     url = urlsplit(value.strip())
@@ -184,4 +198,5 @@ def parse_listing(markup: str, url: str, fund: str) -> Listing:
         schedules = {"pharmacy": next(iter(schedules.values()))}
     if not schedules:
         raise HoursError("No supported service timetable")
-    return Listing(name, schedules)
+    branch = BRANCH_LINKS.get(listing_url(url))
+    return Listing(branch.name if branch else name, schedules)

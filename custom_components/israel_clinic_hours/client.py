@@ -7,7 +7,7 @@ import asyncio
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
-from .directory import Listing, city_url, find_branches, listing_url, parse_listing
+from .directory import BRANCH_LINKS, Listing, city_url, find_branches, listing_url, parse_listing
 from .schedule import HoursError
 
 
@@ -46,5 +46,14 @@ async def read_listing(session: ClientSession, url: str, fund: str) -> Listing:
 
 
 async def search_city(session: ClientSession, city: str, fund: str) -> dict[str, str]:
-    page = await fetch_page(session, city_url(city))
-    return await asyncio.to_thread(find_branches, page, fund)
+    city = city.strip()
+    address = city_url(city)
+    known = {url: branch.name for url, branch in BRANCH_LINKS.items() if branch.city == city and branch.fund == fund}
+    try:
+        page = await fetch_page(session, address)
+        results = await asyncio.to_thread(find_branches, page, fund)
+    except (DirectoryUnavailable, HoursError):
+        if known:
+            return known
+        raise
+    return results | known
