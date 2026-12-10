@@ -2,7 +2,7 @@
 
 See when your Israeli clinic opens, whether reception is taking patients, and when the pharmacy closes. Add each branch you use as a device in Home Assistant. No account or API key is needed.
 
-The five directory requests returned HTTP 200 from a Mac and HTTP 403 from a GitHub-hosted runner. If your Home Assistant host cannot read a listing, you can import a saved branch page. [Directory access and offline setup](#directory-access-limitations)
+Hours come from Baseek and OpeningHours.co.il. You can also import a saved listing if your Home Assistant host cannot reach a directory. [Data sources and reliability](#data-sources-and-reliability) · [Directory access test results](#directory-access-limitations)
 
 [![Tests](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/tests.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/tests.yaml)
 [![HACS](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hacs.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hacs.yaml)
@@ -32,15 +32,34 @@ For manual installation, copy `custom_components/israel_clinic_hours` into your 
 
 The **hours today** sensor displays every shift, for example `07:30–12:30, 16:00–19:00`, or `closed`. Its `weekly_hours` attribute maps Sunday through Saturday to lists of time ranges. An empty list is a closed day. The `source_url` attribute opens the listing supplying that specific schedule.
 
-The open sensor switches off at the beginning of a lunch break and on when the next shift starts. The timestamp sensor gives the next transition in either direction. An always-open or always-closed timetable has no next transition. All calculations use `Asia/Jerusalem` regardless of the Home Assistant time zone.
+The open sensor switches off at the beginning of a lunch break and on when the next shift starts. The timestamp sensor gives the next transition in either direction. An always-open or always-closed timetable has no next transition. All calculations use `Asia/Jerusalem` regardless of the Home Assistant time zone. Opening, closing and midnight updates run locally between daily refreshes. An optional service appears once its listing supplies a timetable.
 
-## Choosing a data source
+## Data sources and reliability
 
-- **City search** uses the public clinic directory on OpeningHours.co.il. Its seven-day tables usually provide general branch hours. Results depend on the site's city coverage and health fund labels. Use a direct listing when a search misses your branch.
-- **Baseek links** expose individual service schedules when the listing includes them. This is the preferred option for detailed Clalit reception hours. For examples, see [Clalit Sharonit in Lehavim](https://baseek.me/service/clalit-marafat-sharonit-lehavim/), [Maccabi Lehavim](https://baseek.me/service/maccabi-merkaz-refui-lehavim/) and [Leumit Maghar](https://baseek.me/service/leumit-snif-majar/).
-- A **separate pharmacy URL** should identify your health fund's pharmacy explicitly. It supplies the pharmacy entities for that branch. Check the address when choosing it.
-- These are public third-party directories. The integration reads their **regular weekly timetables**. Holiday and emergency changes, one-off closures, appointments and telephone service can differ. Check the health fund's own notice for a particular date.
-- Hours refresh once per day. Local opening, closing and midnight updates run without another web request. If an optional service has no published timetable it has no entities.
+The integration reads public HTML from two independent directories. Choosing a health fund filters the listings. The integration has no direct API connection to Clalit, Maccabi, Leumit or Meuhedet. Each entity’s `source_url` identifies the particular page behind its hours.
+
+| Source | What the integration uses | How much confidence to place in it |
+| --- | --- | --- |
+| **Baseek** (בייסיק) | Direct branch links with separately labelled timetables for reception, office or pharmacy, when published. | Prefer it for service-specific hours. On its Clalit Sharonit listing, Baseek links to Clalit and says it checked the information on **16 October 2026**. That date is a useful freshness signal for that listing. [Clalit Sharonit listing][baseek-clalit] |
+| **OpeningHours.co.il** | City search and direct links to a branch’s weekly hours. A dedicated pharmacy listing can supply a separate timetable. | Useful for finding a branch. The directory aggregates several sources, accepts suggested corrections and acknowledges that details may be incomplete or outdated. Check the address and the specific service before relying on its hours. [About OpeningHours][oh-about] · [How it sources information][oh-terms] |
+
+**What we checked on 10 December 2026**
+
+- Baseek’s weekly branch hours for **Maccabi Lehavim** matched Maccabi’s published timetable, including its split shifts. At **Leumit Maghar**, both Baseek’s reception timetable and its pharmacy timetable matched Leumit’s corresponding pages. These spot checks provide no accuracy rate for other branches. [Baseek Lehavim][baseek-maccabi] · [Maccabi][fund-maccabi] · [Baseek Maghar][baseek-leumit] · [Leumit reception][fund-leumit] · [Leumit pharmacy][fund-pharmacy]
+- One OpeningHours listing for **Maccabi Beer Sheva Tet**, at 31 Beit El Street, showed no hours, while Maccabi’s own directory published a weekly schedule. A matching address alone is insufficient to create an hours sensor. [OpeningHours listing][oh-tet] · [Maccabi timetable][fund-tet]
+
+**What “open” means.** The sensor follows the published **regular weekly schedule** in Israel time. Holidays, emergency changes and one-off closures can override it. For a visit on an exceptional date, confirm the specific service with the health fund or branch. The daily refresh checks the directory page. A recent `schedule_read_at` can therefore belong to an old timetable. If the directory becomes unreachable, `source_status` identifies hours retained from a previous fetch or a saved page.
+
+[baseek-clalit]: https://baseek.me/service/clalit-marafat-sharonit-lehavim/
+[baseek-maccabi]: https://baseek.me/service/maccabi-merkaz-refui-lehavim/
+[baseek-leumit]: https://baseek.me/service/leumit-snif-majar/
+[fund-maccabi]: https://serguide.maccabi4u.co.il/heb/medicalcentres/medicalcentressearchresults/medicalcentresinfopage/?ItemKeyIndex=2430F701897056C9DD6AEE2E04F41276&RequestId=00000000-0000-0000-0005-000000000040
+[fund-leumit]: https://www.leumit.co.il/medicalcenterssearch/medicalcenterssearchresults/medicalcenter/?branchNum=11&medicalCenterTypeId=1&subBranchNum=40
+[fund-pharmacy]: https://www.leumit.co.il/medicalcenterssearch/medicalcenterssearchresults/medicalcenter/?branchNum=11&medicalCenterTypeId=2&serialNumber=000&serviceNameProviderBase64=3gXSBScA0AXoBSAA3AXQBdUF3gXZBeoF3gXSBScA0AXoBTAAMAAwADEA&serviceTypeCode=1&subBranchNum=40
+[oh-about]: https://openinghours.co.il/page/about
+[oh-terms]: https://openinghours.co.il/page/terms-of-service
+[oh-tet]: https://openinghours.co.il/מכבי-באר-שבע-שכונה-ט-בית-אל-31
+[fund-tet]: https://go.serguide.maccabi4u.co.il/heb/medicalcentres/medicalcentressearchresults/medicalcentresinfopage/?ItemKeyIndex=EBE2ECA96C278660BB804790144A91C8&RequestId=00000000-0000-0000-0005-000000000041
 
 ## Directory access limitations
 
