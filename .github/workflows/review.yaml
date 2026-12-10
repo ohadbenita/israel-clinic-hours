@@ -1,0 +1,116 @@
+name: Inspect initial validation
+on:
+  push:
+    paths: ['.github/workflows/review.yaml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    outputs:
+      findings: ${{ steps.read.outputs.findings }}
+    steps:
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess
+          findings = []
+          for run in ('48593309205','48593309210','48593309294'):
+              result = subprocess.run(['gh','run','view',run,'--repo',os.environ['REPO'],'--log-failed'], capture_output=True, text=True)
+              for line in result.stdout.splitlines():
+                  msg = line.split('Z ',1)[-1].strip()
+                  if re.search(r'::error|\bERROR\b|\bFAILED\b|^(?:E   |[*!-] \[|Integration |Error:|FATAL:)|\[ERROR\]|returned HTTP',msg,re.I):
+                      item = (run+' '+msg)[:240]
+                      if item not in findings: findings.append(item)
+              if result.returncode: findings.append(result.stderr.strip()[:180])
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print('findings='+json.dumps(findings[:40] or ['No validation messages']),file=f)
+          PY
+  findings:
+    needs: inspect
+    runs-on: ubuntu-latest
+    steps:
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[0] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[1] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[2] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[3] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[4] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[5] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[6] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[7] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[8] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[9] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[10] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[11] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[12] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[13] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[14] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[15] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[16] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[17] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[18] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[19] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[20] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[21] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[22] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[23] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[24] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[25] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[26] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[27] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[28] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[29] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[30] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[31] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[32] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[33] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[34] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[35] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[36] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[37] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[38] || 'End of report' }}
+        run: 'true'
+      - name: ${{ fromJson(needs.inspect.outputs.findings)[39] || 'End of report' }}
+        run: 'true'
