@@ -2,6 +2,8 @@
 
 See when your Israeli clinic opens, whether reception is taking patients, and when the pharmacy closes. Add each branch you use as a device in Home Assistant. No account or API key is needed.
 
+Live setup requires access to public directory pages. If your Home Assistant host cannot read them, you can import a saved branch page. [Directory access and offline setup](#directory-access-limitations)
+
 [![Tests](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/tests.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/tests.yaml)
 [![HACS](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hacs.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hacs.yaml)
 [![Hassfest](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hassfest.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hassfest.yaml)
@@ -38,11 +40,22 @@ The open sensor switches off at the beginning of a lunch break and on when the n
 - **Baseek links** expose individual service schedules when the listing includes them. This is the preferred option for detailed Clalit reception hours. For examples, see [Clalit Sharonit in Lehavim](https://baseek.me/service/clalit-marafat-sharonit-lehavim/), [Maccabi Lehavim](https://baseek.me/service/maccabi-merkaz-refui-lehavim/) and [Leumit Maghar](https://baseek.me/service/leumit-snif-majar/).
 - A **separate pharmacy URL** should identify your health fund's pharmacy explicitly. It supplies the pharmacy entities for that branch. Check the address when choosing it.
 - These are public third-party directories. The integration reads their **regular weekly timetables**. Holiday and emergency changes, one-off closures, appointments and telephone service can differ. Check the health fund's own notice for a particular date.
-- Hours refresh once per day. Local opening, closing and midnight updates run without another web request. The integration retains the last readable timetable across restarts. All entities report `source_status` as `live`, `cached` or `saved_page`, and `schedule_read_at` gives the time Home Assistant retrieved or imported it. This is a retrieval timestamp, not the date the fund verified the hours. Reload the branch entry to retry immediately. If an optional service has no published timetable it has no entities.
+- Hours refresh once per day. Local opening, closing and midnight updates run without another web request. If an optional service has no published timetable it has no entities.
 
-## If a directory refuses the request
+## Directory access limitations
 
-The live checks on GitHub-hosted runners received HTTP 403 from both directories. Availability from your Home Assistant instance depends on whether its network can read the listing. In your browser, open the public **Baseek or OpeningHours branch listing**, copy its URL and save the page as HTML. In setup, select **Set up from saved HTML pages**, enter the URL and upload the matching page. You can include a second file for a separately listed pharmacy. Home Assistant stores only the parsed weekly hours and attempts a live refresh daily. Use **Reconfigure** on the entry to import a newer copy while keeping your entity IDs.
+Home Assistant makes anonymous HTTP GET requests to public HTML pages on Baseek and OpeningHours. It searches by city during setup and refreshes each configured listing daily. Opening a listing in a browser can give a different result from an automated request on the same network.
+
+| Test environment (10 December 2026) | Baseek · Clalit, Maccabi and Leumit branches | OpeningHours · Meuhedet branch and Clalit city search |
+| --- | --- | --- |
+| GitHub-hosted Linux runner | HTTP 403 on all three requests | HTTP 403 on both requests |
+| Restricted development workspace | DNS lookup failed before an HTTP response | DNS lookup failed before an HTTP response |
+
+The cause of the HTTP 403 responses is unconfirmed. To test your own connection, run the five live checks from the host or container that runs Home Assistant. They verify that the branch pages contain readable schedules and that the city search returns matches. [Live-check command](#development) · [GitHub-hosted test run](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48594175381)
+
+**During setup**, if city search fails, try a direct Baseek listing for your branch. If the branch request also fails, open the public branch listing in a browser, copy its URL and save the page as HTML. Choose **Set up from saved HTML pages** and supply the URL and file. A separately listed pharmacy can use a second URL and file.
+
+**After setup**, a failed refresh leaves the last readable weekly timetable in use, including after a restart. Each entity shows the timetable’s origin (`source_status`: `live`, `cached`, or `saved_page`) and when Home Assistant read it (`schedule_read_at`). Home Assistant retries daily. Reload the entry to retry immediately. **Reconfigure** lets you import a newer copy and keep your entity IDs.
 
 ## Development
 
