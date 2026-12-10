@@ -19,14 +19,5 @@ jobs:
           cache-dependency-path: requirements_test.txt
       - run: python -m pip install -r requirements_test.txt
       - run: ruff check .
-      - id: layout
-        run: |
-          python - <<'PYTHON'
-          import json, os, subprocess
-          lines = subprocess.run(["ruff", "format", "--diff", "."], capture_output=True, text=True).stdout.splitlines()
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              print("diff=" + json.dumps(lines[:40]), file=output)
-          PYTHON
+      - run: ruff format --check .
       - run: python -m pytest
-      - name: ${{ join(fromJson(steps.layout.outputs.diff), ' | ') || 'Check formatting' }}
-        run: ruff format --check .

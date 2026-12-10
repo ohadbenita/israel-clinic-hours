@@ -45,7 +45,7 @@ class Snapshot:
                         return None
                 weeks[key] = Week.from_rows(dict(enumerate(days)))
             return cls(Listing(name, weeks), checked, origin) if weeks else None
-        except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        except AttributeError, IndexError, KeyError, TypeError, ValueError:
             return None
 
 

@@ -88,7 +88,7 @@ class ClinicHoursFlow(ConfigFlow, domain=DOMAIN):
                 if existing:
                     return self.async_update_reload_and_abort(existing, title=title, data=data)
                 return self.async_create_entry(title=title, data=data)
-            except (ValueError, OSError):
+            except ValueError, OSError:
                 errors[field] = "invalid_saved_page"
         upload = FileSelector(FileSelectorConfig(accept=".html,.htm,text/html"))
         schema = vol.Schema(

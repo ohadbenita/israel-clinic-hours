@@ -42,7 +42,7 @@ The open sensor switches off at the beginning of a lunch break and on when the n
 
 ## If a directory refuses the request
 
-Some networks receive HTTP 403 from the directories. In your browser, open the public **Baseek or OpeningHours branch listing**, copy its URL and save the page as HTML. In setup, select **Set up from saved HTML pages**, enter the URL and upload the matching page. You can include a second file for a separately listed pharmacy. Home Assistant stores only the parsed weekly hours and attempts a live refresh daily. Use **Reconfigure** on the entry to import a newer copy while keeping your entity IDs.
+The live checks on GitHub-hosted runners received HTTP 403 from both directories. Availability from your Home Assistant instance depends on whether its network can read the listing. In your browser, open the public **Baseek or OpeningHours branch listing**, copy its URL and save the page as HTML. In setup, select **Set up from saved HTML pages**, enter the URL and upload the matching page. You can include a second file for a separately listed pharmacy. Home Assistant stores only the parsed weekly hours and attempts a live refresh daily. Use **Reconfigure** on the entry to import a newer copy while keeping your entity IDs.
 
 ## Development
 
