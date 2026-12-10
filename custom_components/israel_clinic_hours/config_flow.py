@@ -10,7 +10,7 @@ from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig,
 
 from .client import DirectoryUnavailable, read_listing, search_city
 from .const import DOMAIN
-from .directory import FUNDS, listing_url
+from .directory import BASEEK, FUNDS, OPENING, listing_url
 from .schedule import HoursError
 
 
@@ -44,7 +44,7 @@ class ClinicHoursFlow(ConfigFlow, domain=DOMAIN):
                 return await self._validate(url, "location", user_input)
             if city:
                 try:
-                    self.results = await search_city(self.hass, async_get_clientsession(self.hass), city, self.fund)
+                    self.results = await search_city(async_get_clientsession(self.hass), city, self.fund)
                 except DirectoryUnavailable:
                     errors["base"] = "cannot_connect"
                 except HoursError:
@@ -60,7 +60,10 @@ class ClinicHoursFlow(ConfigFlow, domain=DOMAIN):
     def _location_form(self, errors, values):
         schema = vol.Schema({vol.Optional(key): str for key in ("city", "url", "pharmacy_url")})
         return self.async_show_form(
-            step_id="location", data_schema=self.add_suggested_values_to_schema(schema, values), errors=errors
+            step_id="location",
+            data_schema=self.add_suggested_values_to_schema(schema, values),
+            description_placeholders={"baseek": BASEEK, "openinghours": OPENING},
+            errors=errors,
         )
 
     async def async_step_branch(self, user_input=None):
@@ -81,14 +84,14 @@ class ClinicHoursFlow(ConfigFlow, domain=DOMAIN):
             url = listing_url(url)
             await self.async_set_unique_id(url)
             self._abort_if_unique_id_configured()
-            clinic = await read_listing(self.hass, session, url, self.fund)
+            clinic = await read_listing(session, url, self.fund)
             data = {"url": url, "fund": self.fund}
             if self.pharmacy_url:
                 field = "pharmacy_url"
                 pharmacy_url = listing_url(self.pharmacy_url)
                 if pharmacy_url == url:
                     raise HoursError("Use a separate pharmacy listing")
-                pharmacy = await read_listing(self.hass, session, pharmacy_url, self.fund)
+                pharmacy = await read_listing(session, pharmacy_url, self.fund)
                 if "pharmacy" not in pharmacy.schedules:
                     raise HoursError("Pharmacy timetable missing")
                 data["pharmacy_url"] = pharmacy_url

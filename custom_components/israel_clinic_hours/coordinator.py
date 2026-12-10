@@ -31,7 +31,7 @@ class HoursCoordinator(DataUpdateCoordinator[Listing]):
 
     async def _async_update_data(self) -> Listing:
         try:
-            return await read_listing(self.hass, async_get_clientsession(self.hass), self.url, self.fund)
+            return await read_listing(async_get_clientsession(self.hass), self.url, self.fund)
         except (HoursError, DirectoryUnavailable) as err:
             raise UpdateFailed(str(err)) from err
 

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
 from .directory import Listing, city_url, find_branches, listing_url, parse_listing
@@ -37,12 +39,12 @@ async def fetch_page(session: ClientSession, url: str) -> str:
         raise HoursError("Unexpected page encoding") from err
 
 
-async def read_listing(hass, session: ClientSession, url: str, fund: str) -> Listing:
+async def read_listing(session: ClientSession, url: str, fund: str) -> Listing:
     address = listing_url(url)
     page = await fetch_page(session, address)
-    return await hass.async_add_executor_job(parse_listing, page, address, fund)
+    return await asyncio.to_thread(parse_listing, page, address, fund)
 
 
-async def search_city(hass, session: ClientSession, city: str, fund: str) -> dict[str, str]:
+async def search_city(session: ClientSession, city: str, fund: str) -> dict[str, str]:
     page = await fetch_page(session, city_url(city))
-    return await hass.async_add_executor_job(find_branches, page, fund)
+    return await asyncio.to_thread(find_branches, page, fund)

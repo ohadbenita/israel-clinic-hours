@@ -9,7 +9,7 @@
       },
       "location": {
         "title": "Find a branch",
-        "description": "Enter a city in Hebrew to search OpeningHours, or paste the exact branch page from [Baseek](https://baseek.me/) or [OpeningHours](https://openinghours.co.il/). A branch URL takes priority. If the pharmacy has its own listing, you can link it below.",
+        "description": "Enter a city in Hebrew to search OpeningHours, or paste the exact branch page from [Baseek]({baseek}) or [OpeningHours]({openinghours}). A branch URL takes priority. If the pharmacy has its own listing, you can link it below.",
         "data": {
           "city": "City in Hebrew",
           "url": "Branch listing URL",

@@ -51,4 +51,4 @@ ruff format --check .
 python -m pytest
 ```
 
-GitHub Actions runs the same checks, HACS validation and Hassfest. To check representative external listings separately, run `python -m pytest tests/live_directory.py` or use **Live directory checks** in Actions. The regular test suite uses local fixtures and Home Assistant's test harness.
+GitHub Actions runs the same checks, HACS validation and Hassfest. To check representative external listings separately, run `python -m unittest discover -s tests -p live_directory.py -v` or use **Live directory checks** in Actions. The regular test suite uses local fixtures and Home Assistant's test harness.
