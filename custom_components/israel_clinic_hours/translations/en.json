@@ -10,7 +10,7 @@
       },
       "location": {
         "title": "Find a branch",
-        "description": "Enter a city in Hebrew to search OpeningHours, or paste the exact branch page from [Baseek]({baseek}) or [OpeningHours]({openinghours}). A branch URL takes priority. If the pharmacy has its own listing, you can link it below.",
+        "description": "Enter a city in Hebrew. For Clalit you can also paste a NearMe link or enter a numeric clinic or pharmacy ID. Maccabi accepts public service-guide links. A direct branch link takes priority over a city search. [Baseek]({baseek}) and [OpeningHours]({openinghours}) listings are also supported.",
         "data": {
           "city": "City in Hebrew",
           "url": "Branch listing URL",

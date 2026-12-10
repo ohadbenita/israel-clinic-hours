@@ -5,7 +5,9 @@ from unittest import IsolatedAsyncioTestCase
 
 from aiohttp import ClientSession
 
-from custom_components.israel_clinic_hours.client import read_listing, search_city
+from custom_components.israel_clinic_hours import maccabi
+from custom_components.israel_clinic_hours.client import fetch_page, read_listing
+from custom_components.israel_clinic_hours.directory import city_url, find_branches
 
 
 class LiveDirectoryTests(IsolatedAsyncioTestCase):
@@ -22,6 +24,9 @@ class LiveDirectoryTests(IsolatedAsyncioTestCase):
     async def test_maccabi_branch(self):
         await self.check_listing("maccabi", "https://baseek.me/service/maccabi-merkaz-refui-lehavim/", {"branch"})
 
+    async def test_official_maccabi_branch(self):
+        await self.check_listing("maccabi", maccabi.LEHAVIM, {"branch"})
+
     async def test_leumit_pharmacy_and_reception(self):
         await self.check_listing("leumit", "https://baseek.me/service/leumit-snif-majar/", {"reception", "pharmacy"})
 
@@ -30,4 +35,5 @@ class LiveDirectoryTests(IsolatedAsyncioTestCase):
 
     async def test_clalit_city_lookup(self):
         async with ClientSession() as session:
-            self.assertTrue(await search_city(session, "באר שבע", "clalit"))
+            page = await fetch_page(session, city_url("באר שבע"))
+            self.assertTrue(find_branches(page, "clalit"))

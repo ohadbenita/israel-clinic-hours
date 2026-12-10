@@ -52,7 +52,15 @@ class HoursEntity(CoordinatorEntity[HoursCoordinator]):
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=entry.data["url"],
         )
-        self._attr_attribution = f"Data from {source.url.split('/')[2]}"
+
+    @property
+    def attribution(self) -> str:
+        return f"Data from {self.source_url.split('/')[2]}"
+
+    @property
+    def source_url(self) -> str:
+        listing = self.coordinator.data
+        return listing.source_url if listing and listing.source_url else self.coordinator.url
 
     @property
     def week(self) -> Week | None:
@@ -67,7 +75,7 @@ class HoursEntity(CoordinatorEntity[HoursCoordinator]):
     def extra_state_attributes(self) -> dict:
         snapshot = self.coordinator.snapshot
         return {
-            "source_url": self.coordinator.url,
+            "source_url": self.source_url,
             "source_status": self.coordinator.source_status,
             "schedule_read_at": snapshot.checked.isoformat() if snapshot else None,
             "schedule_type": "regular_weekly",

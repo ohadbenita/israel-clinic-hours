@@ -58,9 +58,21 @@ class HoursCoordinator(DataUpdateCoordinator[Listing]):
                 raise UpdateFailed(str(err)) from err
             if self.source_status == "live":
                 _LOGGER.warning("Using saved hours for %s after a failed refresh: %s", self.snapshot.listing.name, err)
-            self.source_status = "saved_page" if self.snapshot.origin == "file" else "cached"
+            self.source_status = {"file": "saved_page", "bundled": "bundled"}.get(self.snapshot.origin, "cached")
             return self.snapshot.listing
-        self.snapshot = Snapshot(listing, dt_util.utcnow(), "live")
+        checked = listing.read_at or dt_util.utcnow()
+        if listing.source_status != "live":
+            if (
+                self.snapshot
+                and self.snapshot.checked >= checked
+                and self.snapshot.listing.source_url == listing.source_url
+            ):
+                self.source_status = {"file": "saved_page", "bundled": "bundled"}.get(self.snapshot.origin, "cached")
+                return self.snapshot.listing
+            self.snapshot = Snapshot(listing, checked, listing.source_status)
+            self.source_status = listing.source_status
+            return listing
+        self.snapshot = Snapshot(listing, checked, "live")
         self.source_status = "live"
         try:
             await self.store.async_save(self.snapshot.encode(self.url))

@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from urllib.parse import quote, unquote, urljoin, urlsplit
 
 from lxml import etree, html
 
+from . import clalit, maccabi
 from .schedule import DAY_NAMES, HoursError, Week, clean, parse_periods
 
 FUNDS = {"clalit": "כללית", "maccabi": "מכבי", "leumit": "לאומית", "meuhedet": "מאוחדת"}
@@ -38,6 +40,9 @@ type Element = html.HtmlElement
 class Listing:
     name: str
     schedules: dict[str, Week]
+    source_url: str | None = None
+    source_status: str = "live"
+    read_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -51,12 +56,32 @@ class BranchLink:
 BRANCH_LINKS = {
     OPENING + "/" + quote("כללית-להבים-מרכז"): BranchLink("clalit", "להבים", "כללית - רופאים עצמאיים להבים"),
     BASEEK + "/service/clalit-marafat-sharonit-lehavim/": BranchLink("clalit", "להבים", "כללית - מרפאת שרונית להבים"),
+    maccabi.LEHAVIM: BranchLink("maccabi", "להבים", "מרכז רפואי להבים"),
+    maccabi.LEHAVIM_OFFICE: BranchLink("maccabi", "להבים", "להבים - שירותי משרד"),
 }
+
+
+def preferred_url(url: str) -> str:
+    """Upgrade the verified general-hours listing without changing its existing entity IDs."""
+    if url == OPENING + "/" + quote("כללית-להבים-מרכז"):
+        return clalit.NAV + "94510"
+    return url
+
+
+def listing_identity(url: str) -> str:
+    address = preferred_url(url)
+    if address.startswith(maccabi.ORIGIN + "/"):
+        return address.partition("&RequestId=")[0]
+    return address
 
 
 def listing_url(value: str) -> str:
     """Rebuild only supported public detail URLs, dropping tracking parameters."""
     url = urlsplit(value.strip())
+    if url.netloc.lower() == "nearme.clalit.co.il":
+        return clalit.branch_url(value)
+    if url.netloc.lower() in maccabi.HOSTS:
+        return maccabi.detail_url(value)
     hosts = {"baseek.me": BASEEK, "openinghours.co.il": OPENING, "www.openinghours.co.il": OPENING}
     if url.scheme != "https" or url.netloc.lower() not in hosts:
         raise HoursError("Use a supported HTTPS branch link")
@@ -181,6 +206,15 @@ def directory_week(root: Element) -> Week:
 
 
 def parse_listing(markup: str, url: str, fund: str) -> Listing:
+    if url.startswith(clalit.ORIGIN + "/"):
+        raise HoursError("NearMe schedules are supplied by the Clalit JSON feed")
+    if urlsplit(url).hostname in maccabi.HOSTS:
+        if fund != "maccabi":
+            raise HoursError("This listing belongs to Maccabi")
+        address = maccabi.detail_url(url)
+        service = maccabi.SERVICES[urlsplit(address).path.split("/")[2]]
+        name, week = maccabi.published_week(markup)
+        return Listing(name, {service: week}, address)
     root = document(markup)
     headings = root.xpath("//h1")
     if not headings or not (name := label(headings[0]).removeprefix("שעות פתיחה ")):

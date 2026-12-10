@@ -2,7 +2,7 @@
 
 See when your Israeli clinic opens, whether reception is taking patients, and when the pharmacy closes. Add each branch you use as a device in Home Assistant. No account or API key is needed.
 
-Hours come from Baseek and OpeningHours.co.il. You can also import a saved listing if your Home Assistant host cannot reach a directory. [Data sources and reliability](#data-sources-and-reliability) · [Directory access test results](#directory-access-limitations)
+Clalit uses its official NearMe feed, and Maccabi uses the public service guide. Baseek and OpeningHours.co.il supply additional listings. A dated Clalit catalogue and saved HTML imports support installations with restricted network access. [Data sources and reliability](#data-sources-and-reliability) · [Directory access test results](#directory-access-limitations)
 
 [![Tests](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/tests.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/tests.yaml)
 [![HACS](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hacs.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hacs.yaml)
@@ -12,16 +12,14 @@ Hours come from Baseek and OpeningHours.co.il. You can also import a saved listi
 
 1. In HACS, open the menu and choose **Custom repositories**. Add `https://github.com/ohadbenita/israel-clinic-hours` as an **Integration**, then download **Israel Clinic Hours**.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Israel Clinic Hours**.
-3. Choose כללית, מכבי, לאומית, or מאוחדת. Enter a city in Hebrew (for example, `באר שבע`) to select a matching clinic, or paste a supported branch listing URL. To include a separately listed pharmacy, enter its listing URL in the pharmacy field.
+3. Choose כללית, מכבי, לאומית, or מאוחדת. Enter a city in Hebrew (for example, `באר שבע`) to select a matching clinic, or paste a supported branch listing URL. For Clalit, the branch and pharmacy fields also accept numeric IDs and NearMe links. For Maccabi, paste a medical center, office or pharmacy detail link from its service guide. Use the optional pharmacy field for a separate pharmacy listing.
 4. Repeat for additional branches. To remove a branch, delete its entry under **Devices & services**.
 
 [Open the HACS repository dialog](https://my.home-assistant.io/redirect/hacs_repository/?owner=ohadbenita&repository=israel-clinic-hours&category=integration)
 
 For manual installation, copy `custom_components/israel_clinic_hours` into your Home Assistant configuration's `custom_components` directory, then follow steps 2–4. Requires Home Assistant 2026.11 or newer.
 
-**הגדרה בעברית** — בחרו קופה והזינו שם יישוב בעברית, או הדביקו קישור ישיר לעמוד הסניף בבייסיק או ב־OpeningHours. אם לבית המרקחת יש עמוד נפרד, אפשר לצרף גם אותו. ניתן להוסיף כמה סניפים, גם מקופות שונות.
-
-בבחירת **כללית ← להבים** מופיעות **כללית - רופאים עצמאיים להבים** (מרכז להבים, 08-668-1222) ו**כללית - מרפאת שרונית להבים** (שדרות רימון 35). במדריך OpeningHours המרפאה העצמאית מופיעה בשם הכללי ״כללית להבים, מרכז להבים״. [מרפאת הרופאים העצמאיים][oh-independent] · [מרפאת שרונית][baseek-clalit]
+**הגדרה בעברית** — בחרו קופה ויישוב. בכללית אפשר גם להזין קוד מרפאה או קישור מכללית קרוב אליי. בחירת **רופאים עצמאיים - להבים** (`94510`) מוסיפה גם את שעות בית המרקחת (`94511`). מרפאת שרונית היא סניף נפרד (`94780`). במכבי אפשר להדביק קישור למרכז רפואי, למשרד או לבית מרקחת ממדריך השירותים. [רשימת קודי כללית](data/clalit-ids.csv)
 
 ## Which hours will I see?
 
@@ -38,40 +36,34 @@ The open sensor switches off at the beginning of a lunch break and on when the n
 
 ## Data sources and reliability
 
-The integration reads public HTML from two independent directories. Choosing a health fund filters the listings. The integration has no direct API connection to Clalit, Maccabi, Leumit or Meuhedet. Each entity’s `source_url` identifies the particular page behind its hours.
+Each entity’s `source_url` identifies its branch or service. “Open” follows the regular weekly timetable. Holidays, temporary closures and individual doctors’ appointment hours can differ.
 
-| Source | What the integration uses | How much confidence to place in it |
+| Source | What the integration reads | Coverage and reliability |
 | --- | --- | --- |
-| **Baseek** (בייסיק) | Direct branch links with separately labelled timetables for reception, office or pharmacy, when published. | Prefer it for service-specific hours. On its Clalit Sharonit listing, Baseek links to Clalit and says it checked the information on **16 October 2026**. That date is a useful freshness signal for that listing. [Clalit Sharonit listing][baseek-clalit] |
-| **OpeningHours.co.il** | City search and direct links to a branch’s weekly hours. A dedicated pharmacy listing can supply a separate timetable. | Useful for finding a branch. The directory aggregates several sources, accepts suggested corrections and acknowledges that details may be incomplete or outdated. Check the address and the specific service before relying on its hours. [About OpeningHours][oh-about] · [How it sources information][oh-terms] |
+| **Clalit NearMe** | One official JSON download supplies all branch IDs, cities, facility categories and weekly shifts. Every Clalit entry shares that download for 24 hours. | The copy obtained on **10 December 2026** contains **6,915 unique IDs**, including **980 pharmacy records**. **6,028** records have unambiguous, active weekly hours. The CSV includes all IDs. Setup offers the ones with usable hours. [Official feed][clalit-feed] · [Downloadable ID index](data/clalit-ids.csv) |
+| **Maccabi service guide** | Maccabi embeds machine-readable schedules in its public detail pages at `__INITIAL_STATE__.info.infoResults.Schedules`. The integration reads the weekly in-person shifts for a medical center, office or pharmacy. | The Lehavim file supplied on 10 December 2026 contained distinct in-person and telephone schedules. When an office or pharmacy has a separate detail page, use that page for its timetable. City search checks the official sitemaps for facility names containing the city. A direct link also works for facilities named after a street or person. [Medical centers][maccabi-sitemap] · [Lehavim clinic][fund-maccabi] · [Office][maccabi-office] · [Pharmacy][maccabi-pharmacy] |
+| **Baseek** (בייסיק) | Direct links with separate reception, office or pharmacy timetables when published. | A third-party directory. For Sharonit it links to Clalit and gives **16 October 2026** as its verification date. [Sharonit listing][baseek-clalit] |
+| **OpeningHours.co.il** | Additional city searches and individual branch or pharmacy listings. | A third-party directory that accepts corrections. Evening hours can differ from the fund’s own timetable. [About OpeningHours][oh-about] · [How it sources information][oh-terms] |
 
 **What we checked on 10 December 2026**
 
 - Baseek’s weekly branch hours for **Maccabi Lehavim** matched Maccabi’s published timetable, including its split shifts. At **Leumit Maghar**, both Baseek’s reception timetable and its pharmacy timetable matched Leumit’s corresponding pages. These spot checks provide no accuracy rate for other branches. [Baseek Lehavim][baseek-maccabi] · [Maccabi][fund-maccabi] · [Baseek Maghar][baseek-leumit] · [Leumit reception][fund-leumit] · [Leumit pharmacy][fund-pharmacy]
 - One OpeningHours listing for **Maccabi Beer Sheva Tet**, at 31 Beit El Street, showed no hours, while Maccabi’s own directory published a weekly schedule. A matching address alone is insufficient to create an hours sensor. [OpeningHours listing][oh-tet] · [Maccabi timetable][fund-tet]
-- For **Clalit Lehavim independent doctors**, the OpeningHours listing and the named clinic listing share the phone number **08-668-1222**. Their evening hours disagree. OpeningHours lists **17:00–20:00** Sunday through Thursday. Easy lists **16:00–19:00** and flags its record as old. The integration displays the OpeningHours branch timetable. Call the clinic to confirm an evening visit. This listing supplies only general branch hours. [OpeningHours timetable][oh-independent] · [Easy clinic listing][easy-independent]
-
-**What “open” means.** The sensor follows the published **regular weekly schedule** in Israel time. Holidays, emergency changes and one-off closures can override it. For a visit on an exceptional date, confirm the specific service with the health fund or branch. The daily refresh checks the directory page. A recent `schedule_read_at` can therefore belong to an old timetable. If the directory becomes unreachable, `source_status` identifies hours retained from a previous fetch or a saved page.
+- **Clalit independent doctors, Lehavim** (`94510`) has Sunday–Wednesday shifts of **07:00–12:00 and 16:00–19:00**, Thursday **07:00–12:00** and Friday **08:00–12:00**. Its pharmacy (`94511`) opens **08:00–12:00** on Sunday, Monday, Tuesday, Thursday and Friday, with a second shift **16:00–19:00 on Monday**. OpeningHours lists different evening hours. Existing entries using its verified Lehavim-center URL now read Clalit. Existing service-specific third-party entries keep the source selected during setup. [Official clinic][nearme-independent] · [Official pharmacy](https://nearme.clalit.co.il/nav/94511) · [OpeningHours comparison][oh-independent]
 
 ### What the health funds publish
 
-We checked the funds’ public directories on 10 December 2026. We could verify the following first-party sources. A documented, anonymous API for weekly branch and service hours is still unconfirmed for all four funds.
+Clalit packs its JSON as column names (`m`) and rows (`u`). Each `time` row starts with a weekday (Sunday = 0), followed by one or more opening/closing pairs in minutes after midnight. Pharmacy records have category `401`. The `services` field describes services available at the facility and supplies no service-specific timetable. A nonzero status, missing hours or an ambiguous interval prevents use of that record’s hours.
 
-| Fund | What we could verify |
-| --- | --- |
-| כללית · Clalit | Clalit NearMe publishes a bulk JSON directory at `/c.json`. An independent reader pairs the column names in `m` with each row in `u` and reads `code`, `title`, `address` and `time`. The `time` entries are weekday (Sunday = 0), opening minute and closing minute after midnight. The independent doctors’ clinic in Lehavim has code `94510`. The older Sharonit directory link uses `ddeptcode=94780` and returned an access challenge from our hosted check. [Official JSON feed][clalit-feed] · [Independent doctors in NearMe][nearme-independent] · [Reader implementation][clalit-reader] · [Clalit Sharonit][fund-sharonit] |
-| מכבי · Maccabi | The public service guide exposes separate HTML timetables for the Lehavim medical center, its reception desk (שירותי משרד), and the Beer Sheva railway station pharmacy. These pages are candidates for a first-party integration. [Clinic][fund-maccabi] · [Reception][maccabi-office] · [Pharmacy][maccabi-pharmacy] |
-| מאוחדת · Meuhedet | The fund links to separate clinic and pharmacy searches. The pharmacy search needs JavaScript, and the site asks crawlers to skip its search URLs. We could not verify a public timetable response. [Service directory][meuhedet-directory] · [Crawler instructions][meuhedet-robots] |
-| לאומית · Leumit | The public Maghar branch page lists reception shifts and links directly to a separate pharmacy timetable. Both are readable HTML. [Reception][fund-leumit] · [Pharmacy][fund-pharmacy] |
+Maccabi’s service guide uses a distinct `ItemKeyIndex` for each listing. The component selects in-person schedules by label and validates their weekly frequency. Neither fund supplies a published compatibility guarantee for these formats. Meuhedet’s JavaScript search remains unverified as a source of weekly shifts. Leumit publishes linked branch and pharmacy HTML pages, which were used to check the third-party listings. [Maccabi office][maccabi-office] · [Meuhedet directory][meuhedet-directory] · [Leumit reception][fund-leumit] · [Leumit pharmacy][fund-pharmacy]
 
-To inspect a NearMe listing from the same network as Home Assistant, run `python3 tests/check_clalit_feed.py 94510` from this repository. Replace `94510` with the clinic code from another NearMe link. The script makes one public GET and prints the matching record. [Standalone lookup](tests/check_clalit_feed.py)
-
-On 10 December 2026, the GitHub-hosted lookup could not read a record for clinic `94510`. The macOS HTTP checks below cover Baseek and OpeningHours only. The component currently uses the OpeningHours timetable for this clinic. [NearMe check on GitHub Actions](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48639499995)
+To export the live Clalit codes as CSV, run `python3 tests/check_clalit_feed.py --ids`. To inspect a single record, run `python3 tests/check_clalit_feed.py 94510`. Both commands accept `--file c.json` for a local copy. [Lookup and export script](tests/check_clalit_feed.py)
 
 [baseek-clalit]: https://baseek.me/service/clalit-marafat-sharonit-lehavim/
 [oh-independent]: https://openinghours.co.il/כללית-להבים-מרכז
 [easy-independent]: https://easy.co.il/page/26869634
 [fund-sharonit]: https://www.clalit.co.il/he/sefersherut/pages/clinicdetails.aspx?ddeptcode=94780
+[maccabi-sitemap]: https://serguide.maccabi4u.co.il/heb/sitemap/medicalcentressitemap/
 [clalit-feed]: https://nearme.clalit.co.il/c.json
 [nearme-independent]: https://nearme.clalit.co.il/רופאים-עצמאיים-להבים-94510
 [clalit-reader]: https://github.com/avi12/clalit-smile-search-by-city/blob/66097ee4052c8bff71293b0bc8d2f58893e51516/scripts/fetch-clinic-coords.ts
@@ -91,7 +83,7 @@ On 10 December 2026, the GitHub-hosted lookup could not read a record for clinic
 
 ## Directory access limitations
 
-Home Assistant makes anonymous HTTP GET requests to public HTML pages on Baseek and OpeningHours. It searches by city during setup and refreshes each configured listing daily. Opening a listing in a browser can give a different result from an automated request on the same network.
+Home Assistant makes anonymous GET requests. On 10 December 2026 the GitHub runner could not read the Clalit record, while a full JSON file and a Maccabi clinic page were available from a Mac in Israel. Access from any particular Home Assistant network needs a local check. When the live Clalit feed is unavailable, the integration can start from the bundled 10 December directory. A newer previously fetched official timetable takes precedence. The table below describes earlier tests of the two third-party directories. [Clalit runner check](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48639499995) Opening a listing in a browser can give a different result from an automated request on the same network.
 
 | Test environment (10 December 2026) | Baseek · Clalit, Maccabi and Leumit branches | OpeningHours · Meuhedet branch and Clalit city search |
 | --- | --- | --- |
@@ -99,7 +91,7 @@ Home Assistant makes anonymous HTTP GET requests to public HTML pages on Baseek 
 | GitHub-hosted Linux runner | HTTP 403 on all three requests | HTTP 403 on both requests |
 | Restricted development workspace · integration client | DNS lookup failed before an HTTP response | DNS lookup failed before an HTTP response |
 
-The Mac probe discarded the response bodies, so this result confirms HTTP access only. The cause of the runner’s 403 responses is unconfirmed. To verify both access and parsing on your own connection, run the five live checks from the host or container that runs Home Assistant. They verify that the branch pages contain readable schedules and that the city search returns matches. [Live-check command](#development) · [GitHub-hosted test run](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48594175381)
+The Mac probe discarded the response bodies, so this result confirms HTTP access only. The cause of the runner’s 403 responses is unconfirmed. To verify both access and parsing on your own connection, run the live checks from the host or container that runs Home Assistant. They verify that the branch pages contain readable schedules and that city search returns matches. They also check the official Maccabi timetable for Lehavim. [Live-check command](#development) · [GitHub-hosted test run](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48594175381)
 
 <details>
 <summary>Check the five HTTP responses on macOS or Linux</summary>
@@ -111,7 +103,7 @@ python3 - <<'PY'
 import subprocess
 from urllib.parse import quote
 
-agent = "IsraelClinicHours/0.1 (+https://github.com/ohadbenita/israel-clinic-hours)"
+agent = "IsraelClinicHours/2026.12.0 (+https://github.com/ohadbenita/israel-clinic-hours)"
 cases = [
     ("Clalit", "https://baseek.me/service/clalit-marafat-sharonit-lehavim/"),
     ("Maccabi", "https://baseek.me/service/maccabi-merkaz-refui-lehavim/"),
@@ -129,9 +121,11 @@ PY
 
 **During setup**, if city search fails, try a direct Baseek listing for your branch. If the branch request also fails, open the public branch listing in a browser, copy its URL and save the page as HTML. Choose **Set up from saved HTML pages** and supply the URL and file. A separately listed pharmacy can use a second URL and file.
 
-**After setup**, a failed refresh leaves the last readable weekly timetable in use, including after a restart. Each entity shows the timetable’s origin (`source_status`: `live`, `cached`, or `saved_page`) and when Home Assistant read it (`schedule_read_at`). Home Assistant retries daily. Reload the entry to retry immediately. **Reconfigure** lets you import a newer copy and keep your entity IDs.
+**After setup**, a failed refresh leaves the last readable weekly timetable in use, including after a restart. Each entity shows the timetable’s origin (`source_status` of `live`, `cached`, `bundled` or `saved_page`) and when Home Assistant read it (`schedule_read_at`). Home Assistant retries daily. Reload the entry to retry immediately. **Reconfigure** lets you import a newer copy and keep your entity IDs.
 
 ## Development
+
+Releases use calendar versions. The first release in December 2026 is `2026.12.0`, followed by `2026.12.1` for a subsequent release that month.
 
 Use Python 3.14 and run:
 

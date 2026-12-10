@@ -6,7 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from .directory import KINDS, Listing, listing_url, parse_listing
+from . import maccabi
+from .directory import KINDS, Listing, listing_identity, listing_url, parse_listing
 from .schedule import Week
 
 
@@ -22,6 +23,7 @@ class Snapshot:
             "checked": self.checked.isoformat(),
             "origin": self.origin,
             "name": self.listing.name,
+            "source_url": self.listing.source_url,
             "schedules": {key: week.days for key, week in self.listing.schedules.items()},
         }
 
@@ -44,7 +46,10 @@ class Snapshot:
                     if any(not (type(a) is int and type(b) is int and 0 <= a < b <= 1440) for a, b in spans):
                         return None
                 weeks[key] = Week.from_rows(dict(enumerate(days)))
-            return cls(Listing(name, weeks), checked, origin) if weeks else None
+            source = data.get("source_url")
+            if source is not None:
+                source = listing_url(source)
+            return cls(Listing(name, weeks, source), checked, origin) if weeks else None
         except AttributeError, IndexError, KeyError, TypeError, ValueError:
             return None
 
@@ -63,6 +68,10 @@ def read_upload(hass, file_id: str, address: str, fund: str) -> Snapshot:
         raise HoursError("Listing is too large")
     page = raw.decode("utf-8-sig")
     urls = document(page).xpath("//link[@rel='canonical']/@href | //meta[@property='og:url']/@content")
-    if urls and listing_url(urls[0]) != address:
-        raise HoursError("Saved page does not match the branch URL")
+    if urls:
+        canonical = urls[0]
+        if address.startswith(maccabi.ORIGIN + "/") and canonical.startswith("http://"):
+            canonical = "https://" + canonical.removeprefix("http://")
+        if listing_identity(listing_url(canonical)) != listing_identity(address):
+            raise HoursError("Saved page does not match the branch URL")
     return Snapshot(parse_listing(page, address, fund), datetime.now(UTC), "file")

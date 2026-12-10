@@ -2,16 +2,12 @@ name: Live directory checks
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'tests/check_clalit_feed.py'
 
 permissions:
   contents: read
 
 jobs:
   directory:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

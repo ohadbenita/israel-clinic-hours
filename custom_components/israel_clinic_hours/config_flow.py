@@ -14,9 +14,10 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 
+from . import clalit
 from .client import DirectoryUnavailable, read_listing, search_city
 from .const import DOMAIN
-from .directory import BASEEK, FUNDS, OPENING, listing_url
+from .directory import BASEEK, FUNDS, OPENING, listing_identity, listing_url, preferred_url
 from .schedule import HoursError
 from .snapshot import read_upload
 
@@ -61,9 +62,10 @@ class ClinicHoursFlow(ConfigFlow, domain=DOMAIN):
             field = "url"
             try:
                 url = listing_url(user_input["url"])
-                await self.async_set_unique_id(url)
+                await self.async_set_unique_id(existing.unique_id if existing else listing_identity(url))
                 if existing:
-                    self._abort_if_unique_id_mismatch()
+                    if listing_identity(url) != listing_identity(existing.data["url"]):
+                        return self.async_abort(reason="unique_id_mismatch")
                 else:
                     self._abort_if_unique_id_configured()
                 sources = [(url, "page")]
@@ -152,14 +154,19 @@ class ClinicHoursFlow(ConfigFlow, domain=DOMAIN):
         field = "url" if step == "location" else "branch"
         session = async_get_clientsession(self.hass)
         try:
-            url = listing_url(url)
-            await self.async_set_unique_id(url)
+            url = self._branch_url(url)
+            await self.async_set_unique_id(listing_identity(url))
             self._abort_if_unique_id_configured()
+            existing_ids = {listing_identity(entry.data["url"]) for entry in self._async_current_entries()}
+            if listing_identity(url) in existing_ids:
+                return self.async_abort(reason="already_configured")
             clinic = await read_listing(session, url, self.fund)
+            if not clinic.schedules:
+                raise HoursError("The fund has no published weekly hours for this record")
             data = {"url": url, "fund": self.fund}
             if self.pharmacy_url:
                 field = "pharmacy_url"
-                pharmacy_url = listing_url(self.pharmacy_url)
+                pharmacy_url = self._branch_url(self.pharmacy_url)
                 if pharmacy_url == url:
                     raise HoursError("Use a separate pharmacy listing")
                 pharmacy = await read_listing(session, pharmacy_url, self.fund)
@@ -176,3 +183,8 @@ class ClinicHoursFlow(ConfigFlow, domain=DOMAIN):
         if step == "location":
             return self._location_form(errors, values)
         return self._branch_form(errors)
+
+    def _branch_url(self, value: str) -> str:
+        if self.fund == "clalit" and clalit.CODE.fullmatch(value.strip()):
+            return clalit.NAV + value.strip()
+        return preferred_url(listing_url(value))

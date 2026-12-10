@@ -10,11 +10,13 @@ import pytest
 from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
+from custom_components.israel_clinic_hours import clalit
 from custom_components.israel_clinic_hours.client import DirectoryUnavailable, search_city
 from custom_components.israel_clinic_hours.const import DOMAIN
-from custom_components.israel_clinic_hours.directory import Listing, city_url, listing_url
+from custom_components.israel_clinic_hours.directory import Listing
 from custom_components.israel_clinic_hours.schedule import HoursError, Week
 
 URL = "https://baseek.me/service/clalit-test/"
@@ -26,42 +28,33 @@ FLOW = f"custom_components.{DOMAIN}.config_flow"
 
 
 @pytest.mark.parametrize("error", [DirectoryUnavailable(), HoursError("Listing not found")])
-async def test_city_index_failure_only_falls_back_for_a_known_city_and_fund(error):
+async def test_city_index_failure_only_falls_back_for_a_known_city_and_fund(hass, error):
+    session = async_get_clientsession(hass)
     with patch(f"custom_components.{DOMAIN}.client.fetch_page", side_effect=error):
-        options = await search_city(None, " להבים ", "clalit")
-        assert set(options.values()) == {"כללית - רופאים עצמאיים להבים", "כללית - מרפאת שרונית להבים"}
+        options = await search_city(session, " להבים ", "clalit")
+        assert clalit.NAV + "94510" in options and clalit.NAV + "94511" in options
         with pytest.raises(type(error)):
-            await search_city(None, "להבים", "maccabi")
-        with pytest.raises(type(error)):
-            await search_city(None, "להב", "clalit")
+            await search_city(session, "עיר לדוגמה", "leumit")
 
 
 async def test_lehavim_independent_doctors_setup(hass):
-    url = listing_url("https://openinghours.co.il/כללית-להבים-מרכז")
-    sharonit = "https://baseek.me/service/clalit-marafat-sharonit-lehavim/"
-    name = "כללית - רופאים עצמאיים להבים"
-    page = (Path(__file__).parent / "fixtures" / "clalit_lehavim_center.html").read_text()
-    index = '<a href="/כללית-להבים-מרכז">כללית להבים, מרכז</a><a href="/כללית-בדיקה">כללית בדיקה</a>'
-    fetch = AsyncMock(side_effect=[index, page, page])
+    fetch = AsyncMock(side_effect=DirectoryUnavailable)
     with patch(f"custom_components.{DOMAIN}.client.fetch_page", fetch):
         flow = hass.config_entries.flow
         fid = (await flow.async_init(DOMAIN, context={"source": "user"}))["flow_id"]
         await flow.async_configure(fid, {"fund": "clalit"})
         step = await flow.async_configure(fid, {"city": "להבים"})
         options = next(iter(step["data_schema"].schema.values())).config["options"]
-        assert {option["value"]: option["label"] for option in options} == {
-            url: name,
-            sharonit: "כללית - מרפאת שרונית להבים",
-            listing_url("https://openinghours.co.il/כללית-בדיקה"): "כללית בדיקה",
-        }
-        result = await flow.async_configure(fid, {"branch": url})
+        assert any(choice["value"] == clalit.NAV + "94780" for choice in options)
+        result = await flow.async_configure(fid, {"branch": clalit.NAV + "94510"})
         await hass.async_block_till_done()
-        assert result["title"] == name
+        assert result["title"] == "רופאים עצמאיים - להבים"
         entry = result["result"]
-        schedules = entry.runtime_data[0].data.schedules
-        assert set(schedules) == {"branch"}
-        assert schedules["branch"].formatted(0) == ["07:00–12:00", "17:00–20:00"]
-        assert [call.args[1] for call in fetch.await_args_list] == [city_url("להבים"), url, url]
+        clinic, pharmacy = entry.runtime_data
+        assert clinic.source_status == pharmacy.source_status == "bundled"
+        assert clinic.data.schedules["branch"].formatted(0) == ["07:00–12:00", "16:00–19:00"]
+        assert pharmacy.data.schedules["pharmacy"].formatted(1) == ["08:00–12:00", "16:00–19:00"]
+        fetch.assert_awaited_once_with(async_get_clientsession(hass), clalit.FEED_URL)
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -178,3 +171,21 @@ async def test_live_cache_survives_restart(hass):
         assert entry.runtime_data[0].source_status == "cached"
         assert entry.runtime_data[0].data == CLINIC
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_concurrent_official_lookups_prefer_one_live_feed(hass):
+    import asyncio
+    import json
+
+    from custom_components.israel_clinic_hours.client import read_listing
+
+    session = async_get_clientsession(hass)
+    columns = ["code", "title", "categories", "status", "address", "time"]
+    values = [94510, "עדכון כללית", 112, 0, ["להבים", "מרכז"], [[0, 600, 660]]]
+    fetch = AsyncMock(return_value=json.dumps({"m": columns, "u": [values]}))
+    with patch(f"custom_components.{DOMAIN}.client.fetch_page", fetch):
+        first, second = await asyncio.gather(*(read_listing(session, clalit.NAV + "94510", "clalit") for _ in range(2)))
+        assert first == second
+        assert first.source_status == "live"
+        assert first.schedules["branch"].formatted(0) == ["10:00–11:00"]
+        fetch.assert_awaited_once_with(session, clalit.FEED_URL)

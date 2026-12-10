@@ -7,8 +7,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
+from . import clalit
 from .coordinator import HoursCoordinator, snapshot_store
-from .directory import KINDS
+from .directory import KINDS, preferred_url
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 type ClinicEntry = ConfigEntry[list[HoursCoordinator]]
@@ -16,6 +17,8 @@ type ClinicEntry = ConfigEntry[list[HoursCoordinator]]
 
 async def async_setup_entry(hass: HomeAssistant, entry: ClinicEntry) -> bool:
     separate_pharmacy = entry.data.get("pharmacy_url")
+    if not separate_pharmacy and preferred_url(entry.data["url"]) == clalit.NAV + "94510":
+        separate_pharmacy = clalit.NAV + "94511"
     kinds = tuple(kind for kind in KINDS if kind != "pharmacy") if separate_pharmacy else KINDS
     main = HoursCoordinator(hass, entry, entry.data["url"], kinds)
     await main.async_load_snapshot()
