@@ -64,6 +64,8 @@ We checked the funds’ public directories on 10 December 2026. We could verify 
 | מאוחדת · Meuhedet | The fund links to separate clinic and pharmacy searches. The pharmacy search needs JavaScript, and the site asks crawlers to skip its search URLs. We could not verify a public timetable response. [Service directory][meuhedet-directory] · [Crawler instructions][meuhedet-robots] |
 | לאומית · Leumit | The public Maghar branch page lists reception shifts and links directly to a separate pharmacy timetable. Both are readable HTML. [Reception][fund-leumit] · [Pharmacy][fund-pharmacy] |
 
+To inspect a NearMe listing from the same network as Home Assistant, run `python3 tests/check_clalit_feed.py 94510` from this repository. Replace `94510` with the clinic code from another NearMe link. The script makes one public GET and prints the matching record. [Standalone lookup](tests/check_clalit_feed.py)
+
 [baseek-clalit]: https://baseek.me/service/clalit-marafat-sharonit-lehavim/
 [oh-independent]: https://openinghours.co.il/כללית-להבים-מרכז
 [easy-independent]: https://easy.co.il/page/26869634
