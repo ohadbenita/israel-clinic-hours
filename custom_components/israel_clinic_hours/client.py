@@ -52,7 +52,7 @@ async def search_city(session: ClientSession, city: str, fund: str) -> dict[str,
     try:
         page = await fetch_page(session, address)
         results = await asyncio.to_thread(find_branches, page, fund)
-    except (DirectoryUnavailable, HoursError):
+    except DirectoryUnavailable, HoursError:
         if known:
             return known
         raise

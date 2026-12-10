@@ -59,7 +59,7 @@ We checked the funds’ public directories on 10 December 2026. We could verify 
 
 | Fund | What we could verify |
 | --- | --- |
-| כללית · Clalit | The Sharonit directory link identifies the clinic with `ddeptcode=94780`. Our hosted request received an access challenge. We could verify the link but could not retrieve timetable data from it. [Clalit Sharonit][fund-sharonit] |
+| כללית · Clalit | Clalit NearMe publishes a bulk JSON directory at `/c.json`. An independent reader pairs the column names in `m` with each row in `u` and reads `code`, `title`, `address` and `time`. The `time` entries are weekday (Sunday = 0), opening minute and closing minute after midnight. The independent doctors’ clinic in Lehavim has code `94510`. The older Sharonit directory link uses `ddeptcode=94780` and returned an access challenge from our hosted check. [Official JSON feed][clalit-feed] · [Independent doctors in NearMe][nearme-independent] · [Reader implementation][clalit-reader] · [Clalit Sharonit][fund-sharonit] |
 | מכבי · Maccabi | The public service guide exposes separate HTML timetables for the Lehavim medical center, its reception desk (שירותי משרד), and the Beer Sheva railway station pharmacy. These pages are candidates for a first-party integration. [Clinic][fund-maccabi] · [Reception][maccabi-office] · [Pharmacy][maccabi-pharmacy] |
 | מאוחדת · Meuhedet | The fund links to separate clinic and pharmacy searches. The pharmacy search needs JavaScript, and the site asks crawlers to skip its search URLs. We could not verify a public timetable response. [Service directory][meuhedet-directory] · [Crawler instructions][meuhedet-robots] |
 | לאומית · Leumit | The public Maghar branch page lists reception shifts and links directly to a separate pharmacy timetable. Both are readable HTML. [Reception][fund-leumit] · [Pharmacy][fund-pharmacy] |
@@ -68,6 +68,9 @@ We checked the funds’ public directories on 10 December 2026. We could verify 
 [oh-independent]: https://openinghours.co.il/כללית-להבים-מרכז
 [easy-independent]: https://easy.co.il/page/26869634
 [fund-sharonit]: https://www.clalit.co.il/he/sefersherut/pages/clinicdetails.aspx?ddeptcode=94780
+[clalit-feed]: https://nearme.clalit.co.il/c.json
+[nearme-independent]: https://nearme.clalit.co.il/רופאים-עצמאיים-להבים-94510
+[clalit-reader]: https://github.com/avi12/clalit-smile-search-by-city/blob/66097ee4052c8bff71293b0bc8d2f58893e51516/scripts/fetch-clinic-coords.ts
 [maccabi-office]: https://serguide.maccabi4u.co.il/heb/officeservices/officeservicessearchresults/officeservicesinfopage/?HideHeader=1&ItemKeyIndex=C0DB745479D319331452FA81A38DD871&RequestId=00000000-0004-0000-0000-000000002050&Source=undefinedResults&ismobileapplication=1&os=4
 [maccabi-pharmacy]: https://serguide.maccabi4u.co.il/heb/pharmacy/pharmacysearchresults/pharmacyinfopage/?ItemKeyIndex=910301EA561695C9FC1DE319F46607F6&RequestId=00000000-0000-0000-0006-000000000176
 [meuhedet-directory]: https://www.meuhedet.co.il/מידע-ללקוח/הסדרי-הבחירה-ושירותים-במאוחדת/
