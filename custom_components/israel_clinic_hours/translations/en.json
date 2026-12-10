@@ -1,0 +1,79 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose your health fund",
+        "data": {
+          "fund": "Health fund"
+        }
+      },
+      "location": {
+        "title": "Find a branch",
+        "description": "Enter a city in Hebrew to search OpeningHours, or paste the exact branch page from [Baseek](https://baseek.me/) or [OpeningHours](https://openinghours.co.il/). A branch URL takes priority. If the pharmacy has its own listing, you can link it below.",
+        "data": {
+          "city": "City in Hebrew",
+          "url": "Branch listing URL",
+          "pharmacy_url": "Separate pharmacy listing URL (optional)"
+        }
+      },
+      "branch": {
+        "title": "Choose a branch",
+        "data": {
+          "branch": "Branch"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The directory could not be reached. Try again later.",
+      "no_results": "No matching clinics were found. Check the city spelling or paste a branch URL.",
+      "location_required": "Enter a city or a branch URL.",
+      "invalid_listing": "Choose a listing for this health fund with published weekly hours.",
+      "invalid_pharmacy": "Choose a separate listing from this fund that explicitly publishes pharmacy hours."
+    },
+    "abort": {
+      "already_configured": "This branch listing is already configured."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "branch_open": {
+        "name": "Branch open"
+      },
+      "reception_open": {
+        "name": "Reception open"
+      },
+      "office_open": {
+        "name": "Office open"
+      },
+      "pharmacy_open": {
+        "name": "Pharmacy open"
+      }
+    },
+    "sensor": {
+      "branch_today": {
+        "name": "Branch hours today"
+      },
+      "branch_next_change": {
+        "name": "Branch next opening or closing"
+      },
+      "reception_today": {
+        "name": "Reception hours today"
+      },
+      "reception_next_change": {
+        "name": "Reception next opening or closing"
+      },
+      "office_today": {
+        "name": "Office hours today"
+      },
+      "office_next_change": {
+        "name": "Office next opening or closing"
+      },
+      "pharmacy_today": {
+        "name": "Pharmacy hours today"
+      },
+      "pharmacy_next_change": {
+        "name": "Pharmacy next opening or closing"
+      }
+    }
+  }
+}

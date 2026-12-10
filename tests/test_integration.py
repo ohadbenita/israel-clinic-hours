@@ -1,0 +1,91 @@
+# tests/test_integration.py
+"""Exercise the config flow, coordinator, entity registry, boundaries and unloading."""
+
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, patch
+
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+
+from custom_components.israel_clinic_hours.client import DirectoryUnavailable
+from custom_components.israel_clinic_hours.const import DOMAIN
+from custom_components.israel_clinic_hours.directory import Listing
+from custom_components.israel_clinic_hours.schedule import Week
+
+URL = "https://baseek.me/service/clalit-test/"
+PHARMACY = "https://baseek.me/service/clalit-test-pharmacy/"
+WEEK = Week.from_rows({2: [(480, 720), (960, 1140)]})
+CLINIC = Listing("כללית - מרפאת בדיקה", {"reception": WEEK})
+READ = f"custom_components.{DOMAIN}.coordinator.read_listing"
+FLOW = f"custom_components.{DOMAIN}.config_flow"
+
+
+async def test_city_setup_and_duplicate(hass):
+    with (
+        patch(f"{FLOW}.search_city", return_value={URL: CLINIC.name}),
+        patch(f"{FLOW}.read_listing", return_value=CLINIC),
+        patch(READ, return_value=CLINIC),
+    ):
+        flow = hass.config_entries.flow
+        start = await flow.async_init(DOMAIN, context={"source": "user"})
+        fid = start["flow_id"]
+        assert (await flow.async_configure(fid, {"fund": "clalit"}))["step_id"] == "location"
+        assert (await flow.async_configure(fid, {"city": "להבים"}))["step_id"] == "branch"
+        result = await flow.async_configure(fid, {"branch": URL})
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert result["data"] == {"fund": "clalit", "url": URL}
+        await hass.async_block_till_done()
+        other = await flow.async_init(DOMAIN, context={"source": "user"})
+        fid = other["flow_id"]
+        await flow.async_configure(fid, {"fund": "clalit"})
+        assert (await flow.async_configure(fid, {"url": URL + "?source=share"}))["reason"] == "already_configured"
+
+
+async def test_missing_schedule_and_retry(hass):
+    flow = hass.config_entries.flow
+    fid = (await flow.async_init(DOMAIN, context={"source": "user"}))["flow_id"]
+    await flow.async_configure(fid, {"fund": "clalit"})
+    with patch(f"{FLOW}.read_listing", side_effect=DirectoryUnavailable):
+        result = await flow.async_configure(fid, {"url": URL})
+        assert result["errors"] == {"base": "cannot_connect"}
+    with patch(f"{FLOW}.read_listing", return_value=CLINIC):
+        result = await flow.async_configure(fid, {"url": URL, "pharmacy_url": PHARMACY})
+        assert result["errors"] == {"pharmacy_url": "invalid_pharmacy"}
+
+
+async def test_boundary_without_refetch_and_independent_pharmacy(hass, freezer):
+    entry = MockConfigEntry(
+        domain=DOMAIN, title=CLINIC.name, data={"url": URL, "fund": "clalit", "pharmacy_url": PHARMACY}
+    )
+    entry.add_to_hass(hass)
+    start = datetime(2026, 12, 8, 9, 59, tzinfo=UTC)
+    freezer.move_to(start)
+    read = AsyncMock(side_effect=[CLINIC, DirectoryUnavailable(), Listing("בית מרקחת", {"pharmacy": WEEK})])
+    with patch(READ, read):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = er.async_get(hass)
+
+        def state(platform, key):
+            entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{key}")
+            return hass.states.get(entity_id) if entity_id else None
+
+        assert state("binary_sensor", "reception_open").state == STATE_ON
+        today = state("sensor", "reception_today")
+        assert today.attributes["weekly_hours"]["tuesday"] == ["08:00–12:00", "16:00–19:00"]
+        assert state("sensor", "reception_next_change").state == "2026-12-08T10:00:00+00:00"
+        freezer.move_to(start + timedelta(minutes=1))
+        async_fire_time_changed(hass, start + timedelta(minutes=1))
+        await hass.async_block_till_done()
+        assert state("binary_sensor", "reception_open").state == STATE_OFF
+        assert read.await_count == 2
+        await entry.runtime_data[1].async_refresh()
+        await hass.async_block_till_done()
+        assert state("binary_sensor", "pharmacy_open").state == STATE_OFF
+        with patch(READ, side_effect=DirectoryUnavailable):
+            await entry.runtime_data[1].async_refresh()
+        assert state("binary_sensor", "pharmacy_open").state == STATE_UNAVAILABLE
+        assert state("binary_sensor", "reception_open").state == STATE_OFF
+        assert await hass.config_entries.async_unload(entry.entry_id)

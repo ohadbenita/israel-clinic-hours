@@ -1,0 +1,79 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "בחירת קופת חולים",
+        "data": {
+          "fund": "קופת חולים"
+        }
+      },
+      "location": {
+        "title": "בחירת סניף",
+        "description": "אפשר להזין יישוב בעברית לחיפוש ב־OpeningHours, או להדביק קישור ישיר לעמוד הסניף ב[בייסיק](https://baseek.me/) או ב־[OpeningHours](https://openinghours.co.il/). קישור לסניף מקבל עדיפות. אם לבית המרקחת יש עמוד נפרד, אפשר לצרף גם אותו.",
+        "data": {
+          "city": "יישוב בעברית",
+          "url": "קישור לעמוד הסניף",
+          "pharmacy_url": "קישור נפרד לבית המרקחת (רשות)"
+        }
+      },
+      "branch": {
+        "title": "בחירת סניף",
+        "data": {
+          "branch": "סניף"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "לא ניתן להתחבר למדריך. אפשר לנסות שוב מאוחר יותר.",
+      "no_results": "לא נמצאו מרפאות מתאימות. בדקו את שם היישוב או הדביקו קישור לעמוד הסניף.",
+      "location_required": "הזינו יישוב או קישור לעמוד הסניף.",
+      "invalid_listing": "בחרו בעמוד של הקופה שנבחרה שמפורסמות בו שעות שבועיות.",
+      "invalid_pharmacy": "בחרו בעמוד נפרד של הקופה המציג במפורש שעות פעילות לבית המרקחת."
+    },
+    "abort": {
+      "already_configured": "הסניף הזה כבר הוגדר."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "branch_open": {
+        "name": "הסניף פתוח"
+      },
+      "reception_open": {
+        "name": "קבלת קהל פעילה"
+      },
+      "office_open": {
+        "name": "המשרד פתוח"
+      },
+      "pharmacy_open": {
+        "name": "בית המרקחת פתוח"
+      }
+    },
+    "sensor": {
+      "branch_today": {
+        "name": "שעות הסניף היום"
+      },
+      "branch_next_change": {
+        "name": "שינוי השעות הבא של הסניף"
+      },
+      "reception_today": {
+        "name": "שעות קבלת הקהל היום"
+      },
+      "reception_next_change": {
+        "name": "שינוי השעות הבא של קבלת הקהל"
+      },
+      "office_today": {
+        "name": "שעות המשרד היום"
+      },
+      "office_next_change": {
+        "name": "שינוי השעות הבא של המשרד"
+      },
+      "pharmacy_today": {
+        "name": "שעות בית המרקחת היום"
+      },
+      "pharmacy_next_change": {
+        "name": "שינוי השעות הבא של בית המרקחת"
+      }
+    }
+  }
+}

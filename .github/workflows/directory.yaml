@@ -1,0 +1,27 @@
+name: Live directory checks
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'custom_components/israel_clinic_hours/client.py'
+      - 'custom_components/israel_clinic_hours/directory.py'
+      - 'tests/live_directory.py'
+      - '.github/workflows/directory.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  directory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - run: python -m pip install -r requirements_test.txt
+      - run: python -m pytest tests/live_directory.py -q
