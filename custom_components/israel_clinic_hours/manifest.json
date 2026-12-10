@@ -3,6 +3,7 @@
   "name": "Israel Clinic Hours",
   "codeowners": ["@ohadbenita"],
   "config_flow": true,
+  "dependencies": ["file_upload"],
   "documentation": "https://github.com/ohadbenita/israel-clinic-hours",
   "integration_type": "service",
   "iot_class": "cloud_polling",

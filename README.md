@@ -38,7 +38,11 @@ The open sensor switches off at the beginning of a lunch break and on when the n
 - **Baseek links** expose individual service schedules when the listing includes them. This is the preferred option for detailed Clalit reception hours. For examples, see [Clalit Sharonit in Lehavim](https://baseek.me/service/clalit-marafat-sharonit-lehavim/), [Maccabi Lehavim](https://baseek.me/service/maccabi-merkaz-refui-lehavim/) and [Leumit Maghar](https://baseek.me/service/leumit-snif-majar/).
 - A **separate pharmacy URL** should identify your health fund's pharmacy explicitly. It supplies the pharmacy entities for that branch. Check the address when choosing it.
 - These are public third-party directories. The integration reads their **regular weekly timetables**. Holiday and emergency changes, one-off closures, appointments and telephone service can differ. Check the health fund's own notice for a particular date.
-- Hours refresh once per day. Local opening, closing and midnight updates run without another web request. A failed source makes its entities unavailable until the next successful refresh. You can retry immediately by reloading the branch entry. If an optional service has no published timetable it has no entities.
+- Hours refresh once per day. Local opening, closing and midnight updates run without another web request. The integration retains the last readable timetable across restarts. All entities report `source_status` as `live`, `cached` or `saved_page`, and `schedule_read_at` gives the time Home Assistant retrieved or imported it. This is a retrieval timestamp, not the date the fund verified the hours. Reload the branch entry to retry immediately. If an optional service has no published timetable it has no entities.
+
+## If a directory refuses the request
+
+Some networks receive HTTP 403 from the directories. In your browser, open the public **Baseek or OpeningHours branch listing**, copy its URL and save the page as HTML. In setup, select **Set up from saved HTML pages**, enter the URL and upload the matching page. You can include a second file for a separately listed pharmacy. Home Assistant stores only the parsed weekly hours and attempts a live refresh daily. Use **Reconfigure** on the entry to import a newer copy while keeping your entity IDs.
 
 ## Development
 

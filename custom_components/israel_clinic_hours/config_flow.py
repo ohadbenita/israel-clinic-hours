@@ -6,12 +6,19 @@ from __future__ import annotations
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
+from homeassistant.helpers.selector import (
+    FileSelector,
+    FileSelectorConfig,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
 from .client import DirectoryUnavailable, read_listing, search_city
 from .const import DOMAIN
 from .directory import BASEEK, FUNDS, OPENING, listing_url
 from .schedule import HoursError
+from .snapshot import read_upload
 
 
 def choices(options):
@@ -26,12 +33,76 @@ class ClinicHoursFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         if user_input is not None:
             self.fund = user_input["fund"]
+            if user_input.get("saved_pages"):
+                return await self.async_step_saved()
             return await self.async_step_location()
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
-                {vol.Required("fund", default="clalit"): choices([{"value": k, "label": v} for k, v in FUNDS.items()])}
+                {
+                    vol.Required("fund", default="clalit"): choices(
+                        [{"value": k, "label": v} for k, v in FUNDS.items()]
+                    ),
+                    vol.Optional("saved_pages", default=False): bool,
+                }
             ),
+        )
+
+    async def async_step_reconfigure(self, user_input=None):
+        self.fund = self._get_reconfigure_entry().data["fund"]
+        return await self.async_step_saved(user_input)
+
+    async def async_step_saved(self, user_input=None):
+        existing = self._get_reconfigure_entry() if self.source == "reconfigure" else None
+        defaults = dict(existing.data) if existing else {}
+        errors = {}
+        if user_input is not None:
+            defaults.update(user_input)
+            field = "url"
+            try:
+                url = listing_url(user_input["url"])
+                await self.async_set_unique_id(url)
+                if existing:
+                    self._abort_if_unique_id_mismatch()
+                else:
+                    self._abort_if_unique_id_configured()
+                sources = [(url, "page")]
+                data = {"fund": self.fund, "url": url}
+                if user_input.get("pharmacy_url") or user_input.get("pharmacy_page"):
+                    field = "pharmacy_page"
+                    pharmacy = listing_url(user_input.get("pharmacy_url", ""))
+                    if pharmacy == url or not user_input.get(field):
+                        raise HoursError("Expected a separate pharmacy page and URL")
+                    data["pharmacy_url"] = pharmacy
+                    sources.append((pharmacy, field))
+                snapshots = {}
+                for address, field in sources:
+                    item = await self.hass.async_add_executor_job(
+                        read_upload, self.hass, user_input[field], address, self.fund
+                    )
+                    if field == "pharmacy_page" and "pharmacy" not in item.listing.schedules:
+                        raise HoursError("Pharmacy timetable missing")
+                    snapshots[address] = item.encode(address)
+                data["snapshots"] = snapshots
+                title = snapshots[url]["name"]
+                if existing:
+                    return self.async_update_reload_and_abort(existing, title=title, data=data)
+                return self.async_create_entry(title=title, data=data)
+            except (ValueError, OSError):
+                errors[field] = "invalid_saved_page"
+        upload = FileSelector(FileSelectorConfig(accept=".html,.htm,text/html"))
+        schema = vol.Schema(
+            {
+                vol.Required("url"): str,
+                vol.Required("page"): upload,
+                vol.Optional("pharmacy_url"): str,
+                vol.Optional("pharmacy_page"): upload,
+            }
+        )
+        # Upload IDs are single-use and cannot be suggested on a failed submission.
+        values = {k: defaults[k] for k in ("url", "pharmacy_url") if defaults.get(k)}
+        return self.async_show_form(
+            step_id="saved", data_schema=self.add_suggested_values_to_schema(schema, values), errors=errors
         )
 
     async def async_step_location(self, user_input=None):

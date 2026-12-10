@@ -9,16 +9,24 @@ from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .client import DirectoryUnavailable, read_listing
+from .const import DOMAIN
 from .directory import Listing
 from .schedule import ISRAEL, HoursError, local_midnight
+from .snapshot import Snapshot
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def snapshot_store(hass: HomeAssistant, entry_id: str, role: str) -> Store:
+    return Store(hass, 1, f"{DOMAIN}.{entry_id}.{role}", atomic_writes=True)
 
 
 class HoursCoordinator(DataUpdateCoordinator[Listing]):
@@ -27,13 +35,38 @@ class HoursCoordinator(DataUpdateCoordinator[Listing]):
         self.url = url
         self.fund = entry.data["fund"]
         self.kinds = kinds
+        role = "branch" if url == entry.data["url"] else "pharmacy"
+        self.store = snapshot_store(hass, entry.entry_id, role)
+        self.snapshot = Snapshot.decode(entry.data.get("snapshots", {}).get(url), url)
+        self.source_status = "unavailable"
         self._cancel_clock: Callable[[], None] | None = None
+
+    async def async_load_snapshot(self) -> None:
+        try:
+            stored = Snapshot.decode(await self.store.async_load(), self.url)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not read saved clinic hours: %s", err)
+            return
+        if stored and (not self.snapshot or stored.checked > self.snapshot.checked):
+            self.snapshot = stored
 
     async def _async_update_data(self) -> Listing:
         try:
-            return await read_listing(async_get_clientsession(self.hass), self.url, self.fund)
+            listing = await read_listing(async_get_clientsession(self.hass), self.url, self.fund)
         except (HoursError, DirectoryUnavailable) as err:
-            raise UpdateFailed(str(err)) from err
+            if self.snapshot is None:
+                raise UpdateFailed(str(err)) from err
+            if self.source_status == "live":
+                _LOGGER.warning("Using saved hours for %s after a failed refresh: %s", self.snapshot.listing.name, err)
+            self.source_status = "saved_page" if self.snapshot.origin == "file" else "cached"
+            return self.snapshot.listing
+        self.snapshot = Snapshot(listing, dt_util.utcnow(), "live")
+        self.source_status = "live"
+        try:
+            await self.store.async_save(self.snapshot.encode(self.url))
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not save clinic hours: %s", err)
+        return listing
 
     @callback
     def schedule_clock(self) -> None:

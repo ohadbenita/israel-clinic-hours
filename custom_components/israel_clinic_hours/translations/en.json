@@ -4,7 +4,8 @@
       "user": {
         "title": "Choose your health fund",
         "data": {
-          "fund": "Health fund"
+          "fund": "Health fund",
+          "saved_pages": "Set up from saved HTML pages"
         }
       },
       "location": {
@@ -21,17 +22,30 @@
         "data": {
           "branch": "Branch"
         }
+      },
+      "saved": {
+        "title": "Import published weekly hours",
+        "description": "Save the public branch listing from Baseek or OpeningHours in your browser as HTML. Enter its URL and upload the HTML file. Only the parsed hours are retained. A separate pharmacy listing needs both its URL and file.",
+        "data": {
+          "url": "Branch listing URL",
+          "page": "Saved branch page",
+          "pharmacy_url": "Separate pharmacy URL",
+          "pharmacy_page": "Saved pharmacy page"
+        }
       }
     },
     "error": {
-      "cannot_connect": "The directory could not be reached. Try again later.",
+      "cannot_connect": "The directory could not be reached. Retry later or start setup with saved HTML pages.",
       "no_results": "No matching clinics were found. Check the city spelling or paste a branch URL.",
       "location_required": "Enter a city or a branch URL.",
       "invalid_listing": "Choose a listing for this health fund with published weekly hours.",
-      "invalid_pharmacy": "Choose a separate listing from this fund that explicitly publishes pharmacy hours."
+      "invalid_pharmacy": "Choose a separate listing from this fund that explicitly publishes pharmacy hours.",
+      "invalid_saved_page": "Check the listing URL and upload the matching HTML file again."
     },
     "abort": {
-      "already_configured": "This branch listing is already configured."
+      "already_configured": "This branch listing is already configured.",
+      "reconfigure_successful": "The saved hours have been updated.",
+      "unique_id_mismatch": "Choose the URL already configured for this branch."
     }
   },
   "entity": {

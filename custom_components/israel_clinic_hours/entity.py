@@ -62,3 +62,13 @@ class HoursEntity(CoordinatorEntity[HoursCoordinator]):
     @property
     def available(self) -> bool:
         return super().available and self.week is not None
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        snapshot = self.coordinator.snapshot
+        return {
+            "source_url": self.coordinator.url,
+            "source_status": self.coordinator.source_status,
+            "schedule_read_at": snapshot.checked.isoformat() if snapshot else None,
+            "schedule_type": "regular_weekly",
+        }

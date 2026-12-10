@@ -33,9 +33,9 @@ class Today(HoursEntity, SensorEntity):
         if not (week := self.week):
             return {}
         return {
+            **super().extra_state_attributes,
             "weekly_hours": {name: week.formatted(i) for i, name in enumerate(DAYS)},
             "time_zone": ISRAEL.key,
-            "source_url": self.coordinator.url,
         }
 
 

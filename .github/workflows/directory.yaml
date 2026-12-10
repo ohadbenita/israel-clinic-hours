@@ -2,12 +2,6 @@ name: Live directory checks
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'custom_components/israel_clinic_hours/client.py'
-      - 'custom_components/israel_clinic_hours/directory.py'
-      - 'tests/live_directory.py'
-      - '.github/workflows/directory.yaml'
 
 permissions:
   contents: read

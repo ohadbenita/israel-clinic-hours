@@ -1,10 +1,12 @@
 # tests/test_integration.py
 """Exercise the config flow, coordinator, entity registry, boundaries and unloading."""
 
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
@@ -86,6 +88,52 @@ async def test_boundary_without_refetch_and_independent_pharmacy(hass, freezer):
         assert state("binary_sensor", "pharmacy_open").state == STATE_OFF
         with patch(READ, side_effect=DirectoryUnavailable):
             await entry.runtime_data[1].async_refresh()
-        assert state("binary_sensor", "pharmacy_open").state == STATE_UNAVAILABLE
+        assert state("binary_sensor", "pharmacy_open").state == STATE_OFF
+        assert state("binary_sensor", "pharmacy_open").attributes["source_status"] == "cached"
         assert state("binary_sensor", "reception_open").state == STATE_OFF
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_saved_page_import_survives_outage_and_can_be_reconfigured(hass):
+    url = "https://baseek.me/service/clalit-marafat-sharonit-lehavim/"
+    file_id = "4d78d577-245b-4a7a-b16c-419a27c0b348"
+    fixture = Path(__file__).parent / "fixtures" / "clalit_sharonit.html"
+
+    @contextmanager
+    def uploaded(_hass, _file_id):
+        yield fixture
+
+    with (
+        patch("homeassistant.components.file_upload.process_uploaded_file", uploaded),
+        patch(READ, side_effect=DirectoryUnavailable),
+    ):
+        flow = hass.config_entries.flow
+        fid = (await flow.async_init(DOMAIN, context={"source": "user"}))["flow_id"]
+        form = await flow.async_configure(fid, {"fund": "clalit", "saved_pages": True})
+        assert form["step_id"] == "saved"
+        result = await flow.async_configure(fid, {"url": url, "page": file_id})
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        entry = result["result"]
+        assert entry.runtime_data[0].source_status == "saved_page"
+        assert entry.runtime_data[0].data.schedules["reception"].formatted(2) == ["07:30–12:30", "16:00–19:00"]
+        existing = await flow.async_init(DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id})
+        result = await flow.async_configure(existing["flow_id"], {"url": url, "page": file_id})
+        assert result["reason"] == "reconfigure_successful"
+        await hass.async_block_till_done()
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_live_cache_survives_restart(hass):
+    entry = MockConfigEntry(domain=DOMAIN, data={"url": URL, "fund": "clalit"})
+    entry.add_to_hass(hass)
+    with patch(READ, return_value=CLINIC):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.runtime_data[0].source_status == "live"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    with patch(READ, side_effect=DirectoryUnavailable):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        assert entry.runtime_data[0].source_status == "cached"
+        assert entry.runtime_data[0].data == CLINIC
         assert await hass.config_entries.async_unload(entry.entry_id)
