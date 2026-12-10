@@ -11,6 +11,7 @@ jobs:
     outputs:
       findings: ${{ steps.read.outputs.findings }}
     steps:
+      - run: python -m pip install lxml
       - id: read
         env:
           GH_TOKEN: ${{ github.token }}
@@ -19,14 +20,40 @@ jobs:
           python - <<'PY'
           import json, os, re, subprocess
           findings = []
-          for run in ('48593309205','48593309210','48593309294'):
+          for run in ('48594175381',):
               result = subprocess.run(['gh','run','view',run,'--repo',os.environ['REPO'],'--log-failed'], capture_output=True, text=True)
               for line in result.stdout.splitlines():
                   msg = line.split('Z ',1)[-1].strip()
-                  if re.search(r'::error|\bERROR\b|\bFAILED\b|^(?:E   |[*!-] \[|Integration |Error:|FATAL:)|\[ERROR\]|returned HTTP',msg,re.I):
+                  if re.search(r'::error|\bERROR\b|\bFAILED\b|^(?:E   |[*!-] \[|Integration |Error:|FATAL:)|\[ERROR\]|returned HTTP|^custom_components\.|^AssertionError|^aiohttp\.|^TimeoutError|^ERROR:',msg,re.I):
                       item = (run+' '+msg)[:240]
                       if item not in findings: findings.append(item)
               if result.returncode: findings.append(result.stderr.strip()[:180])
+          from urllib.request import Request, urlopen
+          from urllib.parse import quote
+          from lxml import html
+          for prefix, address in (
+              ('clalit', 'https://baseek.me/service/clalit-marafat-sharonit-lehavim/'),
+              ('leumit', 'https://baseek.me/service/leumit-snif-majar/'),
+              ('meuhedet', 'https://openinghours.co.il/'+quote('מאוחדת-עמוס-ירקוני-8-באר-שבע')),
+              ('city', 'https://openinghours.co.il/category/'+quote('מרפאות/באר-שבע')),
+              ('clalit-official', 'https://www.clalit.co.il/he/sefersherut/pages/clinicdetails.aspx?ddeptcode=94780'),
+          ):
+              try:
+                  req = Request(address,headers={'User-Agent':'IsraelClinicHours/0.1 (+https://github.com/ohadbenita/israel-clinic-hours)'})
+                  with urlopen(req,timeout=12) as response:
+                      root=html.fromstring(response.read(3000000).decode('utf-8-sig'))
+                      findings.append(f"{prefix} {response.status} {response.url[:120]} title "+' '.join(root.xpath('//h1//text()'))[:100])
+                  for h in root.xpath('//h2'):
+                      label=' '.join(h.itertext()).strip()
+                      if label in ('שעות פתיחה', 'שעות פעילות'):
+                          group=h.getparent()
+                          words=[' '.join(t.split()) for t in group.itertext() if t.strip()]
+                          findings.append(prefix+' section: '+str(words[:22])[:215])
+                          break
+                  if prefix=='meuhedet':
+                      findings.append(prefix+' tables: '+str([[c.text_content()[:40] for c in t.xpath(".//tr[2]/*")] for t in root.xpath('//table')])[:210])
+              except Exception as exc:
+                  findings.append(prefix+' host: '+str(exc)[:160])
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               print('findings='+json.dumps(findings[:40] or ['No validation messages']),file=f)
           PY
