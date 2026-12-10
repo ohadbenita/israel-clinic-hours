@@ -2,7 +2,7 @@
 
 See when your Israeli clinic opens, whether reception is taking patients, and when the pharmacy closes. Add each branch you use as a device in Home Assistant. No account or API key is needed.
 
-Live setup requires access to public directory pages. If your Home Assistant host cannot read them, you can import a saved branch page. [Directory access and offline setup](#directory-access-limitations)
+The five directory requests returned HTTP 200 from a Mac and HTTP 403 from a GitHub-hosted runner. If your Home Assistant host cannot read a listing, you can import a saved branch page. [Directory access and offline setup](#directory-access-limitations)
 
 [![Tests](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/tests.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/tests.yaml)
 [![HACS](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hacs.yaml/badge.svg)](https://github.com/ohadbenita/israel-clinic-hours/actions/workflows/hacs.yaml)
@@ -48,10 +48,11 @@ Home Assistant makes anonymous HTTP GET requests to public HTML pages on Baseek 
 
 | Test environment (10 December 2026) | Baseek · Clalit, Maccabi and Leumit branches | OpeningHours · Meuhedet branch and Clalit city search |
 | --- | --- | --- |
+| Mac · curl, integration user agent | HTTP 200 on all three requests | HTTP 200 on both requests |
 | GitHub-hosted Linux runner | HTTP 403 on all three requests | HTTP 403 on both requests |
-| Restricted development workspace | DNS lookup failed before an HTTP response | DNS lookup failed before an HTTP response |
+| Restricted development workspace · integration client | DNS lookup failed before an HTTP response | DNS lookup failed before an HTTP response |
 
-The cause of the HTTP 403 responses is unconfirmed. To test your own connection, run the five live checks from the host or container that runs Home Assistant. They verify that the branch pages contain readable schedules and that the city search returns matches. [Live-check command](#development) · [GitHub-hosted test run](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48594175381)
+The Mac probe discarded the response bodies, so this result confirms HTTP access only. The cause of the runner’s 403 responses is unconfirmed. To verify both access and parsing on your own connection, run the five live checks from the host or container that runs Home Assistant. They verify that the branch pages contain readable schedules and that the city search returns matches. [Live-check command](#development) · [GitHub-hosted test run](https://github.com/ohadbenita/israel-clinic-hours/actions/runs/48594175381)
 
 <details>
 <summary>Check the five HTTP responses on macOS or Linux</summary>
